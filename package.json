@@ -12,7 +12,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx src/db/seed.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "privacy:anonymize": "tsx scripts/anonymize.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.5.7",

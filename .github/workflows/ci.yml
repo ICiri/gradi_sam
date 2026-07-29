@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rentbuild
+        ports:
+          - "5433:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5433/rentbuild
+      BETTER_AUTH_SECRET: ci-only-secret-not-for-production
+      BETTER_AUTH_URL: http://localhost:3000
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      EMAIL_FROM: "RentBuild <noreply@rentbuild.local>"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply migrations (includes booking exclusion constraint)
+        run: npx drizzle-kit migrate
+      - name: Seed demo data (tests depend on seeded rows)
+        run: npx tsx src/db/seed.ts
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+      - run: npm run build
