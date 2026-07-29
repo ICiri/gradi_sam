@@ -23,8 +23,12 @@ import {
   BookingRuleError,
   BookingUnavailableError,
   BUFFER_CONFLICT_MESSAGE,
+  CONTENTION_MESSAGE,
   createReservationTx,
   EXCLUSION_VIOLATION,
+  isRetryableTxError,
+  MAX_TX_ATTEMPTS,
+  RETRYABLE_CODES,
 } from "./reserve";
 
 const EQ_DAY = "eq-mini-bager"; // day pricing, 45.00 EUR/day, 200.00 EUR deposit
@@ -79,6 +83,11 @@ function driverError(error: unknown): { code?: string; constraint_name?: string 
 }
 
 const RULE_ID_PREFIX = "rule-booking-test-";
+
+// Availability rules are equipment wide, and vitest runs test files in parallel
+// forks, so the rule tests get machines that no other booking test file books.
+const RULES_EQ_DAY = "eq-bobcat-s70"; // day pricing
+const RULES_EQ_HOUR = "eq-vilicar-elektro"; // hour pricing
 
 async function purgeTestRows(): Promise<void> {
   const stale = await db
@@ -186,7 +195,8 @@ describe("createReservationTx: the exclusion constraint is the referee", () => {
         ),
       );
     expect(rows).toHaveLength(1);
-  });
+    // Postgres deadlock_timeout defaults to 1s, so a retried race is slow.
+  }, 30_000);
 
   it("survives a wider concurrent stampede on one window with a single winner", async () => {
     const window = dayWindow(2);
@@ -208,9 +218,40 @@ describe("createReservationTx: the exclusion constraint is the referee", () => {
 
     expect(fulfilled).toHaveLength(1);
     expect(rejected).toHaveLength(4);
+    // Every loser must be a typed conflict, never a raw driver error. Under
+    // this much contention Postgres sometimes picks a deadlock victim (40P01)
+    // instead of reporting 23P01, which createReservationTx retries.
     for (const failure of rejected) {
-      expect((failure as PromiseRejectedResult).reason).toBeInstanceOf(BookingConflictError);
+      const reason = (failure as PromiseRejectedResult).reason;
+      expect(reason).toBeInstanceOf(BookingConflictError);
+      expect([
+        "Termin je upravo zauzet. Odaberi drugi termin.",
+        CONTENTION_MESSAGE,
+      ]).toContain((reason as Error).message);
     }
+    // Deliberately pathological contention: each deadlock costs at least one
+    // deadlock_timeout (1s by default) before Postgres even notices it, and
+    // createReservationTx then retries.
+  }, 30_000);
+
+  it("classifies deadlock and serialization failures as retryable, 23P01 as final", async () => {
+    expect(RETRYABLE_CODES).toEqual(["40001", "40P01"]);
+    expect(MAX_TX_ATTEMPTS).toBeGreaterThan(1);
+
+    // shaped like what postgres.js hands back through drizzle
+    const deadlock = new Error("wrapped", {
+      cause: Object.assign(new Error("deadlock detected"), { code: "40P01" }),
+    });
+    expect(isRetryableTxError(deadlock)).toBe(true);
+
+    const serialization = Object.assign(new Error("serialization"), { code: "40001" });
+    expect(isRetryableTxError(serialization)).toBe(true);
+
+    const exclusion = Object.assign(new Error("exclusion"), { code: EXCLUSION_VIOLATION });
+    expect(isRetryableTxError(exclusion)).toBe(false);
+
+    expect(isRetryableTxError(new Error("plain"))).toBe(false);
+    expect(isRetryableTxError(null)).toBe(false);
   });
 
   it("allows back to back windows because the interval is half open", async () => {
@@ -511,7 +552,7 @@ describe("createReservationTx: refusals", () => {
 describe("createReservationTx: availability rules", () => {
   it("loads rules for the equipment in id order", async () => {
     await withRules(
-      EQ_HOUR,
+      RULES_EQ_HOUR,
       [
         { opensAt: "08:00", closesAt: "16:00" },
         { weekday: 6, opensAt: "09:00", closesAt: "13:00" },
@@ -530,10 +571,10 @@ describe("createReservationTx: availability rules", () => {
     const window = dayWindow(1);
     claimSlot();
 
-    await withRules(EQ_HOUR, [{ opensAt: "08:00", closesAt: "16:00" }], async () => {
+    await withRules(RULES_EQ_HOUR, [{ opensAt: "08:00", closesAt: "16:00" }], async () => {
       // 07:00 to 08:00 would be a perfectly good slot under the default hours
       const attempt = createReservationTx(db, {
-        equipmentId: EQ_HOUR,
+        equipmentId: RULES_EQ_HOUR,
         customerId: CUSTOMER,
         startAt: localHourStart(window.dayKey, 7),
         endAt: localHourStart(window.dayKey, 8),
@@ -552,7 +593,7 @@ describe("createReservationTx: availability rules", () => {
         .from(reservations)
         .where(
           and(
-            eq(reservations.equipmentId, EQ_HOUR),
+            eq(reservations.equipmentId, RULES_EQ_HOUR),
             lt(reservations.startAt, localHourStart(window.dayKey, 8)),
             gt(reservations.endAt, localHourStart(window.dayKey, 7)),
           ),
@@ -561,7 +602,7 @@ describe("createReservationTx: availability rules", () => {
 
       // inside the window it goes through
       const inside = await createReservationTx(db, {
-        equipmentId: EQ_HOUR,
+        equipmentId: RULES_EQ_HOUR,
         customerId: CUSTOMER,
         startAt: localHourStart(window.dayKey, 8),
         endAt: localHourStart(window.dayKey, 10),
@@ -575,10 +616,10 @@ describe("createReservationTx: availability rules", () => {
     const window = dayWindow(1);
     claimSlot();
 
-    await withRules(EQ_HOUR, [{ opensAt: "08:00", closesAt: "16:00" }], async () => {
+    await withRules(RULES_EQ_HOUR, [{ opensAt: "08:00", closesAt: "16:00" }], async () => {
       await expect(
         createReservationTx(db, {
-          equipmentId: EQ_HOUR,
+          equipmentId: RULES_EQ_HOUR,
           customerId: CUSTOMER,
           startAt: localHourStart(window.dayKey, 15),
           endAt: localHourStart(window.dayKey, 17),
@@ -592,9 +633,9 @@ describe("createReservationTx: availability rules", () => {
     const window = dayWindow(1);
     claimSlot();
 
-    await withRules(EQ_HOUR, [{ minDurationMinutes: 120 }], async () => {
+    await withRules(RULES_EQ_HOUR, [{ minDurationMinutes: 120 }], async () => {
       const attempt = createReservationTx(db, {
-        equipmentId: EQ_HOUR,
+        equipmentId: RULES_EQ_HOUR,
         customerId: CUSTOMER,
         startAt: localHourStart(window.dayKey, 9),
         endAt: localHourStart(window.dayKey, 10),
@@ -607,7 +648,7 @@ describe("createReservationTx: availability rules", () => {
       });
 
       const ok = await createReservationTx(db, {
-        equipmentId: EQ_HOUR,
+        equipmentId: RULES_EQ_HOUR,
         customerId: CUSTOMER,
         startAt: localHourStart(window.dayKey, 9),
         endAt: localHourStart(window.dayKey, 11),
@@ -621,9 +662,9 @@ describe("createReservationTx: availability rules", () => {
     const window = dayWindow(1);
     claimSlot();
 
-    await withRules(EQ_DAY, [{ maxDurationMinutes: 2880 }], async () => {
+    await withRules(RULES_EQ_DAY, [{ maxDurationMinutes: 2880 }], async () => {
       const attempt = createReservationTx(db, {
-        equipmentId: EQ_DAY,
+        equipmentId: RULES_EQ_DAY,
         customerId: CUSTOMER,
         startAt: localDayStart(dayKeyFromNumber(window.startDay)),
         endAt: localDayStart(dayKeyFromNumber(window.startDay + 3)),
@@ -636,7 +677,7 @@ describe("createReservationTx: availability rules", () => {
       });
 
       const ok = await createReservationTx(db, {
-        equipmentId: EQ_DAY,
+        equipmentId: RULES_EQ_DAY,
         customerId: CUSTOMER,
         startAt: localDayStart(dayKeyFromNumber(window.startDay)),
         endAt: localDayStart(dayKeyFromNumber(window.startDay + 2)),
@@ -650,9 +691,9 @@ describe("createReservationTx: availability rules", () => {
     const window = dayWindow(1);
     claimSlot();
 
-    await withRules(EQ_HOUR, [{ bufferMinutes: 60 }], async (rules) => {
+    await withRules(RULES_EQ_HOUR, [{ bufferMinutes: 60 }], async (rules) => {
       await createReservationTx(db, {
-        equipmentId: EQ_HOUR,
+        equipmentId: RULES_EQ_HOUR,
         customerId: CUSTOMER,
         startAt: localHourStart(window.dayKey, 8),
         endAt: localHourStart(window.dayKey, 10),
@@ -663,7 +704,7 @@ describe("createReservationTx: availability rules", () => {
       const nextDay = localDayStart(dayKeyFromNumber(window.startDay + 1));
 
       // getBusyRanges reports the window grown by an hour on each side
-      const buffered = await getBusyRanges(EQ_HOUR, dayStart, nextDay, db, rules);
+      const buffered = await getBusyRanges(RULES_EQ_HOUR, dayStart, nextDay, db, rules);
       expect(buffered).toHaveLength(1);
       expect(buffered[0].startAt.toISOString()).toBe(
         localHourStart(window.dayKey, 7).toISOString(),
@@ -671,17 +712,17 @@ describe("createReservationTx: availability rules", () => {
       expect(buffered[0].endAt.toISOString()).toBe(localHourStart(window.dayKey, 11).toISOString());
 
       // it loads the rules itself when they are not passed in
-      const selfLoaded = await getBusyRanges(EQ_HOUR, dayStart, nextDay, db);
+      const selfLoaded = await getBusyRanges(RULES_EQ_HOUR, dayStart, nextDay, db);
       expect(selfLoaded[0].startAt.toISOString()).toBe(buffered[0].startAt.toISOString());
 
       // with no rules the stored window comes back untouched
-      const raw = await getBusyRanges(EQ_HOUR, dayStart, nextDay, db, []);
+      const raw = await getBusyRanges(RULES_EQ_HOUR, dayStart, nextDay, db, []);
       expect(raw[0].startAt.toISOString()).toBe(localHourStart(window.dayKey, 8).toISOString());
       expect(raw[0].endAt.toISOString()).toBe(localHourStart(window.dayKey, 10).toISOString());
 
       // booking inside the dead time is refused with its own message
       const tooClose = createReservationTx(db, {
-        equipmentId: EQ_HOUR,
+        equipmentId: RULES_EQ_HOUR,
         customerId: CUSTOMER,
         startAt: localHourStart(window.dayKey, 10),
         endAt: localHourStart(window.dayKey, 11),
@@ -694,7 +735,7 @@ describe("createReservationTx: availability rules", () => {
 
       // right after the dead time it is allowed again
       const afterBuffer = await createReservationTx(db, {
-        equipmentId: EQ_HOUR,
+        equipmentId: RULES_EQ_HOUR,
         customerId: CUSTOMER,
         startAt: localHourStart(window.dayKey, 11),
         endAt: localHourStart(window.dayKey, 12),
@@ -708,10 +749,10 @@ describe("createReservationTx: availability rules", () => {
     const window = dayWindow(1);
     claimSlot();
 
-    await withRules(EQ_DAY, [{ opensAt: "08:00", closesAt: "16:00", bufferMinutes: 60 }], async () => {
+    await withRules(RULES_EQ_DAY, [{ opensAt: "08:00", closesAt: "16:00", bufferMinutes: 60 }], async () => {
       // a whole day window starts at 00:00, far outside 08:00 to 16:00
       const created = await createReservationTx(db, {
-        equipmentId: EQ_DAY,
+        equipmentId: RULES_EQ_DAY,
         customerId: CUSTOMER,
         startAt: localDayStart(dayKeyFromNumber(window.startDay)),
         endAt: localDayStart(dayKeyFromNumber(window.startDay + 1)),
@@ -722,7 +763,7 @@ describe("createReservationTx: availability rules", () => {
       // the buffer spills into the neighbouring days, so back to back is refused
       await expect(
         createReservationTx(db, {
-          equipmentId: EQ_DAY,
+          equipmentId: RULES_EQ_DAY,
           customerId: CUSTOMER,
           startAt: localDayStart(dayKeyFromNumber(window.startDay + 1)),
           endAt: localDayStart(dayKeyFromNumber(window.startDay + 2)),

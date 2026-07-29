@@ -21,6 +21,9 @@ const START_AT = localDayStart(START_KEY);
 const END_AT = localDayStart(END_KEY);
 
 const RULE_ID = "rule-api-test-0";
+// Own machine for rule mutations: rules are equipment wide and test files run
+// in parallel forks.
+const RULES_EQ = "eq-mjesalica-180";
 
 type BusyPayload = {
   busy: Array<{ start: string; end: string }>;
@@ -92,9 +95,20 @@ describe("GET /api/availability", () => {
   });
 
   it("returns the availability rules and applies their buffer to busy windows", async () => {
+    const ruleDay = dayKeyFromNumber(BASE_DAY + 20);
+    const ruleStart = localDayStart(ruleDay);
+    const ruleEnd = localDayStart(dayKeyFromNumber(BASE_DAY + 22));
+    await createReservationTx(db, {
+      equipmentId: RULES_EQ,
+      customerId: CUSTOMER,
+      startAt: ruleStart,
+      endAt: ruleEnd,
+      note: `${NOTE_PREFIX}:rules-window`,
+    });
+
     await db.insert(availabilityRules).values({
       id: RULE_ID,
-      equipmentId: EQ_DAY,
+      equipmentId: RULES_EQ,
       weekday: null,
       opensAt: "08:00",
       closesAt: "16:00",
@@ -105,9 +119,9 @@ describe("GET /api/availability", () => {
 
     try {
       const response = await call({
-        equipmentId: EQ_DAY,
-        from: new Date(START_AT.getTime() - 2 * DAY_MS).toISOString(),
-        to: new Date(END_AT.getTime() + 2 * DAY_MS).toISOString(),
+        equipmentId: RULES_EQ,
+        from: new Date(ruleStart.getTime() - 2 * DAY_MS).toISOString(),
+        to: new Date(ruleEnd.getTime() + 2 * DAY_MS).toISOString(),
       });
       const body = (await response.json()) as BusyPayload;
 
@@ -124,8 +138,8 @@ describe("GET /api/availability", () => {
 
       // one hour of dead time on each side of the stored window
       expect(body.busy).toHaveLength(1);
-      expect(Date.parse(body.busy[0].start)).toBe(START_AT.getTime() - 3_600_000);
-      expect(Date.parse(body.busy[0].end)).toBe(END_AT.getTime() + 3_600_000);
+      expect(Date.parse(body.busy[0].start)).toBe(ruleStart.getTime() - 3_600_000);
+      expect(Date.parse(body.busy[0].end)).toBe(ruleEnd.getTime() + 3_600_000);
 
       // rule rows must not leak ids or the equipment id
       expect(JSON.stringify(body)).not.toContain(RULE_ID);

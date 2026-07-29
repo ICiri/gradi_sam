@@ -14,7 +14,17 @@ export type AuditEvent =
   | "user.consent.updated"
   | "user.password_changed"
   | "user.data_exported"
-  | "user.erasure_requested";
+  | "user.erasure_requested"
+  | "user.anonymized"
+  | "equipment.created"
+  | "equipment.updated"
+  | "equipment.activated"
+  | "equipment.deactivated"
+  | "equipment.removed"
+  | "reservation.created"
+  | "reservation.cancelled"
+  | "reservation.confirmed"
+  | "reservation.rejected";
 
 export type RequestContext = {
   ipAddress: string | null;

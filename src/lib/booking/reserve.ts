@@ -25,9 +25,25 @@ import {
 
 export const EXCLUSION_VIOLATION = "23P01";
 
+/**
+ * Transient SQLSTATEs worth retrying. A burst of simultaneous bookings for the
+ * same window can deadlock (40P01) between the lazy hold cancellation row locks
+ * and the gist exclusion constraint's transaction wait: the exclusion check
+ * waits on the other transaction's XID, which can cross with a row lock the
+ * other transaction wants. The deadlock victim is not necessarily the loser, so
+ * it gets another go; if the window really is taken it then fails cleanly with
+ * 23P01. Verified against the real database with a five way stampede.
+ */
+export const RETRYABLE_CODES: readonly string[] = ["40001", "40P01"];
+export const MAX_TX_ATTEMPTS = 3;
+
 /** Shown when a requested window lands inside another rental's buffer. */
 export const BUFFER_CONFLICT_MESSAGE =
   "Termin je preblizu drugoj rezervaciji. Odaberi termin s više razmaka.";
+
+/** Shown when retries ran out because too many people want the same window. */
+export const CONTENTION_MESSAGE =
+  "Previše zahtjeva za isti termin. Pokušaj ponovno za nekoliko sekundi.";
 
 export type Reservation = typeof reservations.$inferSelect;
 
@@ -78,12 +94,20 @@ function causeChain(error: unknown): unknown[] {
  * in a DrizzleQueryError, so check the whole cause chain.
  */
 export function isExclusionViolation(error: unknown): boolean {
-  return causeChain(error).some(
-    (link) =>
-      typeof link === "object" &&
-      link !== null &&
-      (link as { code?: unknown }).code === EXCLUSION_VIOLATION,
-  );
+  return hasSqlState(error, [EXCLUSION_VIOLATION]);
+}
+
+/** Deadlock or serialization failure: the transaction rolled back, try again. */
+export function isRetryableTxError(error: unknown): boolean {
+  return hasSqlState(error, RETRYABLE_CODES);
+}
+
+function hasSqlState(error: unknown, codes: readonly string[]): boolean {
+  return causeChain(error).some((link) => {
+    if (typeof link !== "object" || link === null) return false;
+    const code = (link as { code?: unknown }).code;
+    return typeof code === "string" && codes.includes(code);
+  });
 }
 
 /**
@@ -138,13 +162,17 @@ export async function cancelExpiredHolds(
  *   e) insert the reservation
  *   f) write the audit log row
  *
- * Throws BookingConflictError on 23P01, BookingUnavailableError when the
- * equipment cannot be rented, BookingRuleError on an availability rule
- * violation, QuoteError when the window itself is not valid.
+ * Throws BookingConflictError on 23P01 (and on exhausted deadlock retries),
+ * BookingUnavailableError when the equipment cannot be rented, BookingRuleError
+ * on an availability rule violation, QuoteError when the window is not valid.
+ *
+ * A deadlock or serialization failure retries the whole transaction up to
+ * MAX_TX_ATTEMPTS times; see RETRYABLE_CODES for why.
  */
 export async function createReservationTx(
   database: Db,
   input: CreateReservationTxInput,
+  attempt = 1,
 ): Promise<Reservation> {
   try {
     return await database.transaction(async (tx) => {
@@ -246,8 +274,23 @@ export async function createReservationTx(
     if (isExclusionViolation(error)) {
       throw new BookingConflictError(undefined, error);
     }
+    if (isRetryableTxError(error)) {
+      if (attempt < MAX_TX_ATTEMPTS) {
+        // The transaction rolled back cleanly, nothing to undo. Back off a
+        // little so the winner can commit before we look again.
+        await sleep(attempt * 20);
+        return createReservationTx(database, input, attempt + 1);
+      }
+      throw new BookingConflictError(CONTENTION_MESSAGE, error);
+    }
     throw knownCause(error) ?? error;
   }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 export { QuoteError };

@@ -24,6 +24,10 @@ const CUSTOMER = "user-demo-customer";
 const OTHER_USER = "user-demo-provider";
 const NOTE_PREFIX = "actions-test";
 const RULE_ID = "rule-actions-test-0";
+// Own machine for rule mutations: rules are equipment wide and test files run
+// in parallel forks.
+const RULES_EQ = "eq-rovokopac-3cx";
+const RULES_EQ_SLUG = "rovokopac-jcb-3cx";
 
 const customer: SessionUser = {
   id: CUSTOMER,
@@ -208,7 +212,7 @@ describe("createReservation", () => {
 
     await db.insert(availabilityRules).values({
       id: RULE_ID,
-      equipmentId: EQ_DAY,
+      equipmentId: RULES_EQ,
       weekday: null,
       opensAt: null,
       closesAt: null,
@@ -219,8 +223,8 @@ describe("createReservation", () => {
 
     try {
       const result = await createReservation({
-        equipmentId: EQ_DAY,
-        slug: EQ_SLUG,
+        equipmentId: RULES_EQ,
+        slug: RULES_EQ_SLUG,
         startAt: window.startAt.toISOString(),
         endAt: localDayStart(dayKeyFromNumber(window.startDay + 1)).toISOString(),
       });

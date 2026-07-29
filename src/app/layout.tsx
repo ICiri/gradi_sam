@@ -3,6 +3,8 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/site/header";
 import Footer from "@/components/site/footer";
+import CookieBanner from "@/components/consent/cookie-banner";
+import FlashMessage from "@/components/auth/flash-message";
 
 const inter = Inter({
   subsets: ["latin", "latin-ext"],
@@ -24,8 +26,10 @@ export default function RootLayout({
     <html lang="hr" className={`${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-surface font-sans text-foreground">
         <Header />
+        <FlashMessage />
         <main className="flex-1">{children}</main>
         <Footer />
+        <CookieBanner />
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CookieSettingsLink from "@/components/consent/cookie-settings-link";
 
 const catalogLinks = [
   { href: "/oprema", label: "Oprema" },
@@ -60,6 +61,9 @@ export default function Footer() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <CookieSettingsLink className={linkClass} />
+              </li>
             </ul>
           </nav>
         </div>
