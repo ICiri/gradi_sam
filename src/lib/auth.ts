@@ -21,8 +21,11 @@ export const auth = betterAuth({
   appName: "RentBuild",
   secret,
   baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
-  // Extra origins allowed to call the auth endpoints (comma separated), used
-  // for demo tunnels; supports wildcards like https://*.trycloudflare.com.
+  // Extra origins allowed to call the auth endpoints (comma separated).
+  // SECURITY: trustedOrigins also whitelists redirectTo/callbackURL targets,
+  // so pin exact hosts on shared domains; a *.trycloudflare.com wildcard
+  // would let any tunnel on the internet receive reset tokens. Wildcards are
+  // acceptable only on domains we own, e.g. https://*.rentbuild.hr.
   trustedOrigins:
     process.env.EXTRA_TRUSTED_ORIGINS?.split(",")
       .map((origin) => origin.trim())
