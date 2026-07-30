@@ -47,11 +47,15 @@ inače verifikacijski linkovi u mailovima pokazuju na krivo mjesto.
   statuse. Aplikacija hvata `23P01` i vraća poruku "Termin je upravo zauzet."
   Transakcija se ponavlja na deadlock (`40P01`) i serialization failure
   (`40001`), najviše 3 pokušaja; drizzle omata driver greške pa se SQLSTATE
-  traži šetnjom po `.cause` lancu.
+  traži šetnjom po `.cause` lancu. Rijetki retry put košta 1 do 2 sekunde
+  (Postgres `deadlock_timeout` je 1 s), što je svjesna cijena da kupac nikad
+  ne vidi sirovu grešku baze.
 - **Buffer između najmova** (`availability_rules.buffer_minutes`) je aplikacijska
   provjera: strogi preklop ostaje nemoguć u bazi, ali je buffer advisory pod
   točnom istovremenošću. Strože rješenje (constraint nad napuhanim rasponom)
-  traži migraciju i stoji u backlogu.
+  traži migraciju i stoji u backlogu; ako se ta migracija ikad uvede, ukloni
+  aplikacijski pre-check u `createReservationTx`, inače buffer konflikti stižu
+  kroz dva puta s dvije različite poruke.
 - **DST**: dani se broje po lokalnom kalendaru (proljetni dan od 23 h je i dalje
   1 dan), sati po stvarno proteklom vremenu (naplaćuje se strojno vrijeme, ne
   oznake na satu). Sva poravnanja se uspoređuju po zidnom satu Europe/Zagreb.
