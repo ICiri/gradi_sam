@@ -21,6 +21,12 @@ export const auth = betterAuth({
   appName: "RentBuild",
   secret,
   baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+  // Extra origins allowed to call the auth endpoints (comma separated), used
+  // for demo tunnels; supports wildcards like https://*.trycloudflare.com.
+  trustedOrigins:
+    process.env.EXTRA_TRUSTED_ORIGINS?.split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean) ?? [],
   database: drizzleAdapter(db, {
     provider: "pg",
     schema,
