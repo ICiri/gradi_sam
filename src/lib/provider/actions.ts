@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
+import { sendReservationDecision } from "@/lib/booking/notifications";
+
 import { writeProviderAudit } from "./audit";
 import { requireProviderForAction } from "./guard";
 import { blockingReservationsPhrase } from "./plural";
@@ -291,6 +293,14 @@ async function decide(
       entityId: reservationId,
       meta: { equipmentId: owned.equipmentId, from: "pending", to: decision },
     });
+
+    // Mail the customer about the decision; the status change is already
+    // committed, so a mail failure must never fail the action.
+    try {
+      await sendReservationDecision(reservationId, decision);
+    } catch (error) {
+      console.error("[zahtjevi] slanje e-pošte o odluci nije uspjelo", error);
+    }
 
     revalidatePath("/zahtjevi");
     revalidatePath("/moja-oprema");
