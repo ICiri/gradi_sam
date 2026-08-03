@@ -5,10 +5,10 @@ Marketplace za najam građevinske opreme. Next.js (App Router) + PostgreSQL + Dr
 ## Pokretanje
 
 ```bash
-./scripts/compose.sh up      # Postgres (localhost:5433) i Mailpit (http://localhost:8025)
-npm run db:migrate           # migracije (uključuje btree_gist exclusion constraint)
-npm run db:seed              # demo podaci
-npm run dev                  # http://localhost:3000
+npm run db:up               # Postgres (localhost:5433) i Mailpit (http://localhost:8025)
+npm run db:migrate          # migracije (uključuje btree_gist exclusion constraint)
+npm run db:seed             # demo podaci
+npm run dev                 # http://localhost:3000
 ```
 
 Napomena za ovaj stroj: port 3000 zauzima drugi servis, pa se dev vrti na 3100
@@ -24,6 +24,12 @@ inače verifikacijski linkovi u mailovima pokazuju na krivo mjesto.
 ## Skripte
 
 - `npm run db:up` : digni Postgres i Mailpit kontejnere
+- `npm run db:ps` : prikaži stanje razvojnih kontejnera
+- `npm run demo:up` : end-to-end pokretanje - lokalni `.env` ako nedostaje, Postgres,
+  Mailpit, migracije, idempotentni seed, production build, quick tunnel i točan auth origin
+- `npm run demo:status` : procesi, URL, health i provjera origin drifta
+- `npm run demo:url` : ispiši samo trenutačni javni URL
+- `npm run demo:down` : ugasi demo aplikaciju i tunel
 - `npm run db:generate` : generiraj migracije iz `src/db/schema.ts`
 - `npm run db:migrate` : primijeni migracije
 - `npm run db:seed` : napuni demo podatke
@@ -42,6 +48,15 @@ inače verifikacijski linkovi u mailovima pokazuju na krivo mjesto.
 
 ## Ključne tehničke odluke
 
+- **Javni demo ide kroz production build**, ne kroz Next dev server, pa nema HMR
+  WebSocket grešaka. `npm run demo:up` je end-to-end naredba: po potrebi stvara
+  lokalni `.env` s generiranim auth secretom, pokreće Postgres i Mailpit,
+  primjenjuje migracije i idempotentni seed, radi production build, pokreće
+  Cloudflare quick tunnel, otkriva njegov nasumični hostname i zatim pokreće
+  standalone aplikaciju s `BETTER_AUTH_URL` i `EXTRA_TRUSTED_ORIGINS`
+  postavljenima na taj točan URL. Hostname se ne zapisuje u `.env`. Wildcard
+  `*.trycloudflare.com` je namjerno odbijen jer Better Auth trusted origins
+  koristi i za redirect/callback mete.
 - **Dupla rezervacija je nemoguća na razini baze**: exclusion constraint
   `reservations_no_overlap` nad `tstzrange(start_at, end_at, '[)')` za aktivne
   statuse. Aplikacija hvata `23P01` i vraća poruku "Termin je upravo zauzet."
