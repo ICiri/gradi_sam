@@ -53,6 +53,37 @@ async function selectBusyRows(
     .orderBy(reservations.startAt);
 }
 
+async function selectBusyRowsForEquipment(
+  equipmentIds: readonly string[],
+  from: Date,
+  to: Date,
+  database: DbLike,
+): Promise<Array<BusyRange & { equipmentId: string }>> {
+  if (equipmentIds.length === 0) return [];
+
+  return database
+    .select({
+      equipmentId: reservations.equipmentId,
+      startAt: reservations.startAt,
+      endAt: reservations.endAt,
+    })
+    .from(reservations)
+    .where(
+      and(
+        inArray(reservations.equipmentId, [...equipmentIds]),
+        inArray(reservations.status, [...BLOCKING_STATUSES]),
+        lt(reservations.startAt, to),
+        gt(reservations.endAt, from),
+        or(
+          ne(reservations.status, "hold"),
+          isNull(reservations.holdExpiresAt),
+          gt(reservations.holdExpiresAt, sql`now()`),
+        ),
+      ),
+    )
+    .orderBy(reservations.equipmentId, reservations.startAt);
+}
+
 /**
  * Active reservations for one piece of equipment overlapping [from, to),
  * inflated by the availability rule buffer on both sides.
@@ -95,6 +126,58 @@ export async function getBusyRanges(
     .sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
 }
 
+/** Busy windows for many machines, loaded and buffer-inflated without N+1 queries. */
+export async function getBusyRangesForEquipment(
+  equipmentIds: readonly string[],
+  from: Date,
+  to: Date,
+  database: DbLike = defaultDb,
+  rulesByEquipment?: ReadonlyMap<string, readonly DayRule[]>,
+): Promise<Map<string, BusyRange[]>> {
+  const result = new Map<string, BusyRange[]>();
+  for (const equipmentId of equipmentIds) result.set(equipmentId, []);
+  if (equipmentIds.length === 0 || !(to.getTime() > from.getTime())) return result;
+
+  const effectiveRules =
+    rulesByEquipment ?? (await loadRulesForEquipmentIds(equipmentIds, database));
+  let widestBufferMinutes = 0;
+  for (const equipmentId of equipmentIds) {
+    widestBufferMinutes = Math.max(
+      widestBufferMinutes,
+      maxBufferMinutes(effectiveRules.get(equipmentId) ?? []),
+    );
+  }
+  const bufferMs = widestBufferMinutes * 60_000;
+  const rows = await selectBusyRowsForEquipment(
+    equipmentIds,
+    new Date(from.getTime() - bufferMs),
+    new Date(to.getTime() + bufferMs),
+    database,
+  );
+
+  const rowsByEquipment = new Map<string, BusyRange[]>();
+  for (const row of rows) {
+    const ranges = rowsByEquipment.get(row.equipmentId) ?? [];
+    ranges.push({ startAt: row.startAt, endAt: row.endAt });
+    rowsByEquipment.set(row.equipmentId, ranges);
+  }
+
+  for (const equipmentId of equipmentIds) {
+    const inflated = inflateBusyRanges(
+      rowsByEquipment.get(equipmentId) ?? [],
+      effectiveRules.get(equipmentId) ?? [],
+    )
+      .filter(
+        (range) =>
+          range.startAt.getTime() < to.getTime() && range.endAt.getTime() > from.getTime(),
+      )
+      .sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
+    result.set(equipmentId, inflated);
+  }
+
+  return result;
+}
+
 /**
  * Imported lazily to keep the module graph acyclic: rules.ts only needs the
  * DbLike type from here, which is erased at compile time.
@@ -102,4 +185,12 @@ export async function getBusyRanges(
 async function loadRules(equipmentId: string, database: DbLike): Promise<DayRule[]> {
   const { loadRulesForEquipment } = await import("./rules");
   return loadRulesForEquipment(equipmentId, database);
+}
+
+async function loadRulesForEquipmentIds(
+  equipmentIds: readonly string[],
+  database: DbLike,
+): Promise<Map<string, DayRule[]>> {
+  const { loadRulesForEquipmentIds: loadMany } = await import("./rules");
+  return loadMany(equipmentIds, database);
 }

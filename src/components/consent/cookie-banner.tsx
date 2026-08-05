@@ -55,13 +55,13 @@ export default function CookieBanner() {
       aria-label="Postavke kolačića"
       className="fixed inset-x-0 bottom-0 z-50 px-3 pb-3 sm:px-4 sm:pb-4"
     >
-      <div className="mx-auto w-full max-w-4xl rounded-2xl bg-white p-5 shadow-[0_20px_60px_-20px_rgba(8,18,32,0.55)] ring-1 ring-navy-900/10">
+      <div className="mx-auto w-full max-w-4xl rounded-2xl border border-border bg-panel p-5 shadow-[0_20px_60px_-20px_rgba(8,18,32,0.7)]">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 rounded-xl bg-brand/20 p-2 text-navy-900">
             <Cookie className="size-5" aria-hidden />
           </span>
           <div className="flex-1 space-y-2">
-            <h2 className="text-base font-extrabold text-navy-900">
+            <h2 className="text-base font-extrabold text-foreground">
               Kolačići na RentBuildu
             </h2>
             <p className="text-sm leading-relaxed text-muted">
@@ -70,7 +70,7 @@ export default function CookieBanner() {
               koristimo. Detalji su u{" "}
               <Link
                 href="/kolacici"
-                className="font-semibold text-navy-900 underline decoration-brand decoration-2 underline-offset-2"
+                className="font-semibold text-foreground underline decoration-brand decoration-2 underline-offset-2"
               >
                 Politici kolačića
               </Link>
@@ -81,7 +81,7 @@ export default function CookieBanner() {
             type="button"
             aria-label="Zatvori banner bez promjene postavki"
             onClick={close}
-            className="rounded-lg p-1 text-muted transition hover:bg-surface hover:text-navy-900"
+            className="rounded-lg p-1 text-muted transition hover:bg-panel-soft hover:text-foreground"
           >
             <X className="size-4" aria-hidden />
           </button>

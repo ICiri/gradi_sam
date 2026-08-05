@@ -16,12 +16,12 @@ export default function EquipmentCard({
   const detailHref = `/oprema/${item.slug}`;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-panel shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand/35 hover:shadow-xl">
       <Link
         href={detailHref}
         tabIndex={-1}
         aria-hidden
-        className="relative block aspect-4/3 bg-neutral-100"
+        className="relative block aspect-4/3 bg-panel-soft"
       >
         {item.imageUrl ? (
           <Image
@@ -44,10 +44,10 @@ export default function EquipmentCard({
       </Link>
 
       <div className="flex flex-1 flex-col gap-3 p-5">
-        <h3 className="text-base leading-snug font-bold text-navy-900">
+        <h3 className="text-base leading-snug font-bold text-foreground">
           <Link
             href={detailHref}
-            className="rounded-sm transition hover:text-navy-700 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+            className="rounded-sm transition hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
           >
             {item.name}
           </Link>
@@ -61,7 +61,7 @@ export default function EquipmentCard({
         ) : null}
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
-          <p className="text-xl font-extrabold text-navy-900">
+          <p className="text-xl font-extrabold text-foreground">
             {formatPrice(item.priceCents, item.pricingUnit)}
           </p>
           <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-muted">
@@ -72,7 +72,7 @@ export default function EquipmentCard({
         <div className="grid grid-cols-2 gap-2 pt-1">
           <Link
             href={detailHref}
-            className="inline-flex items-center justify-center rounded-xl border border-navy-900/15 px-3 py-2.5 text-sm font-semibold text-navy-900 transition hover:border-navy-900/40 hover:bg-surface focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+            className="inline-flex items-center justify-center rounded-xl border border-border px-3 py-2.5 text-sm font-semibold text-foreground transition hover:border-brand/50 hover:bg-panel-soft focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
           >
             Detalji
           </Link>

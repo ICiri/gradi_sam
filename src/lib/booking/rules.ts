@@ -3,7 +3,7 @@
  * core so server code has a single import site; client code must import
  * "./rules-core" directly, which carries no database dependency.
  */
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { db as defaultDb } from "@/db";
 import { availabilityRules } from "@/db/schema";
 import type { DbLike } from "./availability";
@@ -32,4 +32,33 @@ export async function loadRulesForEquipment(
     .from(availabilityRules)
     .where(eq(availabilityRules.equipmentId, equipmentId))
     .orderBy(asc(availabilityRules.id));
+}
+
+/** All availability rules for several machines in one query. */
+export async function loadRulesForEquipmentIds(
+  equipmentIds: readonly string[],
+  database: DbLike = defaultDb,
+): Promise<Map<string, DayRule[]>> {
+  const rulesByEquipment = new Map<string, DayRule[]>();
+  for (const equipmentId of equipmentIds) rulesByEquipment.set(equipmentId, []);
+  if (equipmentIds.length === 0) return rulesByEquipment;
+
+  const rows = await database
+    .select({
+      equipmentId: availabilityRules.equipmentId,
+      weekday: availabilityRules.weekday,
+      opensAt: availabilityRules.opensAt,
+      closesAt: availabilityRules.closesAt,
+      minDurationMinutes: availabilityRules.minDurationMinutes,
+      maxDurationMinutes: availabilityRules.maxDurationMinutes,
+      bufferMinutes: availabilityRules.bufferMinutes,
+    })
+    .from(availabilityRules)
+    .where(inArray(availabilityRules.equipmentId, [...equipmentIds]))
+    .orderBy(asc(availabilityRules.equipmentId), asc(availabilityRules.id));
+
+  for (const { equipmentId, ...rule } of rows) {
+    rulesByEquipment.get(equipmentId)?.push(rule);
+  }
+  return rulesByEquipment;
 }

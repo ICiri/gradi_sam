@@ -1,5 +1,6 @@
 import Link from "next/link";
 import CookieSettingsLink from "@/components/consent/cookie-settings-link";
+import { DISPLAY_BRAND } from "@/lib/display-brand";
 
 const catalogLinks = [
   { href: "/oprema", label: "Oprema" },
@@ -26,7 +27,7 @@ export default function Footer() {
               href="/"
               className="rounded-md text-lg font-extrabold tracking-tight text-white focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
             >
-              Rent<span className="text-brand">Build</span>
+              {DISPLAY_BRAND.leading}<span className="text-brand">{DISPLAY_BRAND.accent}</span>
             </Link>
             <p className="mt-3 max-w-sm text-sm leading-relaxed">
               Najam građevinske opreme na jednom mjestu. Pronađi stroj u blizini,
@@ -69,7 +70,7 @@ export default function Footer() {
         </div>
 
         <p className="mt-12 border-t border-white/10 pt-6 text-xs text-neutral-500">
-          © 2026 RentBuild. Demo okruženje, nije stvarna usluga.
+          © 2026 {DISPLAY_BRAND.name}. Demo okruženje, nije stvarna usluga.
         </p>
       </div>
     </footer>

@@ -1,0 +1,3 @@
+# Keep shell scripts executable and force Unix line endings. Windows npm invokes
+# them explicitly through Bash, so CRLF would break `set -o pipefail`.
+*.sh text eol=lf

@@ -21,6 +21,20 @@ import {
   equipmentImages,
   providers,
 } from "@/db/schema";
+import { getBusyRangesForEquipment } from "@/lib/booking/availability";
+import {
+  dayKeyFromNumber,
+  dayNumberFromKey,
+  localDayKey,
+  localDayStart,
+} from "@/lib/booking/price";
+import { loadRulesForEquipmentIds } from "@/lib/booking/rules";
+import {
+  equipmentMatchesDateRange,
+  hasImmediateHourlyAvailability,
+  singleCatalogDay,
+  type CatalogDateRange,
+} from "@/lib/catalog/date-availability";
 
 export type PricingUnit = "hour" | "day";
 export type EquipmentSort = "newest" | "price-asc" | "price-desc";
@@ -32,6 +46,7 @@ export type EquipmentFilters = {
   location?: string;
   sort?: EquipmentSort;
   limit?: number;
+  dateRange?: CatalogDateRange;
 };
 
 export type EquipmentListItem = {
@@ -143,10 +158,10 @@ async function firstImages(
   return byEquipment;
 }
 
-export async function listEquipment(
-  filters: EquipmentFilters = {},
-): Promise<EquipmentListItem[]> {
-  const rows = await db
+type EquipmentRow = Omit<EquipmentListItem, "imageUrl" | "imageAlt">;
+
+async function listEquipmentRows(filters: EquipmentFilters): Promise<EquipmentRow[]> {
+  return db
     .select({
       id: equipment.id,
       slug: equipment.slug,
@@ -162,11 +177,11 @@ export async function listEquipment(
     .from(equipment)
     .innerJoin(equipmentCategories, eq(equipment.categoryId, equipmentCategories.id))
     .where(and(...buildConditions(filters)))
-    .orderBy(...orderFor(filters.sort))
-    .limit(filters.limit ?? DEFAULT_LIMIT);
+    .orderBy(...orderFor(filters.sort));
+}
 
+async function withFirstImages(rows: EquipmentRow[]): Promise<EquipmentListItem[]> {
   const images = await firstImages(rows.map((row) => row.id));
-
   return rows.map((row) => {
     const image = images.get(row.id);
     return {
@@ -177,14 +192,101 @@ export async function listEquipment(
   });
 }
 
-export async function countEquipment(filters: EquipmentFilters = {}): Promise<number> {
-  const [row] = await db
-    .select({ value: count(equipment.id) })
-    .from(equipment)
-    .innerJoin(equipmentCategories, eq(equipment.categoryId, equipmentCategories.id))
-    .where(and(...buildConditions(filters)));
+async function dateAvailableRows(
+  rows: EquipmentRow[],
+  dateRange: CatalogDateRange,
+  now: Date,
+): Promise<EquipmentRow[]> {
+  const equipmentIds = rows.map((row) => row.id);
+  const rulesByEquipment = await loadRulesForEquipmentIds(equipmentIds);
+  const busyByEquipment = await getBusyRangesForEquipment(
+    equipmentIds,
+    dateRange.from,
+    dateRange.to,
+    db,
+    rulesByEquipment,
+  );
 
-  return row?.value ?? 0;
+  return rows.filter((row) =>
+    equipmentMatchesDateRange({
+      pricingUnit: row.pricingUnit,
+      rules: rulesByEquipment.get(row.id) ?? [],
+      busy: busyByEquipment.get(row.id) ?? [],
+      range: dateRange,
+      now,
+    }),
+  );
+}
+
+export type EquipmentSearchResult = {
+  items: EquipmentListItem[];
+  total: number;
+};
+
+/** One consistent catalogue result: availability filtering happens before count and limit. */
+export async function searchEquipment(
+  filters: EquipmentFilters = {},
+  now: Date = new Date(),
+): Promise<EquipmentSearchResult> {
+  const rows = await listEquipmentRows(filters);
+  const availableRows = filters.dateRange
+    ? await dateAvailableRows(rows, filters.dateRange, now)
+    : rows;
+  const total = availableRows.length;
+  const limited = availableRows.slice(0, filters.limit ?? DEFAULT_LIMIT);
+  return { items: await withFirstImages(limited), total };
+}
+
+export async function listEquipment(
+  filters: EquipmentFilters = {},
+): Promise<EquipmentListItem[]> {
+  return (await searchEquipment(filters)).items;
+}
+
+export async function countEquipment(filters: EquipmentFilters = {}): Promise<number> {
+  return (await searchEquipment(filters)).total;
+}
+
+/** Machines with a concrete near-term bookable window for the homepage hero. */
+export async function listImmediatelyAvailableEquipment(
+  limit: number = 5,
+  now: Date = new Date(),
+): Promise<EquipmentListItem[]> {
+  const rows = await listEquipmentRows({ sort: "newest" });
+  const equipmentIds = rows.map((row) => row.id);
+  if (equipmentIds.length === 0) return [];
+
+  const todayNumber = dayNumberFromKey(localDayKey(now));
+  const tomorrowKey = dayKeyFromNumber(todayNumber + 1);
+  const dayAfterTomorrow = dayKeyFromNumber(todayNumber + 3);
+  const from = new Date(Math.min(now.getTime(), localDayStart(tomorrowKey).getTime()));
+  const to = localDayStart(dayAfterTomorrow);
+  const rulesByEquipment = await loadRulesForEquipmentIds(equipmentIds);
+  const busyByEquipment = await getBusyRangesForEquipment(
+    equipmentIds,
+    from,
+    to,
+    db,
+    rulesByEquipment,
+  );
+  const tomorrow = singleCatalogDay(tomorrowKey);
+
+  const available = rows.filter((row) => {
+    const rules = rulesByEquipment.get(row.id) ?? [];
+    const busy = busyByEquipment.get(row.id) ?? [];
+    if (row.pricingUnit === "hour") {
+      return hasImmediateHourlyAvailability({ rules, busy, now, days: 2 });
+    }
+    return equipmentMatchesDateRange({
+      pricingUnit: "day",
+      rules,
+      busy,
+      range: tomorrow,
+      now,
+    });
+  });
+
+  return withFirstImages(available.slice(0, limit));
 }
 
 export async function listCategoryOptions(): Promise<CategoryOption[]> {

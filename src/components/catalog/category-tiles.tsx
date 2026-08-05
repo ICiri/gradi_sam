@@ -33,8 +33,8 @@ export default function CategoryTiles({
                 />
               ) : null}
             </span>
-            <span className="text-sm font-bold text-navy-900">{category.name}</span>
-            <span className="text-xs font-semibold text-amber-600">
+            <span className="text-sm font-bold text-foreground">{category.name}</span>
+            <span className="text-xs font-semibold text-brand">
               {machineCountLabel(category.equipmentCount)}
             </span>
           </Link>

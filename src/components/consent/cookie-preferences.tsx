@@ -60,7 +60,7 @@ export default function CookiePreferences({
           return (
             <li
               key={category.category}
-              className="rounded-xl border border-neutral-200 bg-white p-3.5"
+              className="rounded-xl border border-border bg-input p-3.5"
             >
               <div className="flex gap-3">
                 <input
@@ -78,7 +78,7 @@ export default function CookiePreferences({
                   }
                 />
                 <div className="space-y-1">
-                  <label htmlFor={id} className="block text-sm font-semibold text-navy-900">
+                  <label htmlFor={id} className="block text-sm font-semibold text-foreground">
                     {category.title}
                     {category.locked ? (
                       <span className="ml-2 text-xs font-bold uppercase text-muted">
@@ -107,7 +107,7 @@ export default function CookiePreferences({
         <button
           type="button"
           onClick={() => persist({ analytics: false, marketing: false })}
-          className="rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-navy-900 transition hover:border-navy-700"
+          className="rounded-xl border border-border bg-input px-4 py-2.5 text-sm font-semibold text-foreground transition hover:border-brand/60"
         >
           Odbij opcionalne
         </button>

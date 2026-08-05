@@ -14,6 +14,7 @@ import { isRemoteImageUrl } from "@/components/catalog/image-src";
 import { formatEur, formatPrice } from "@/lib/format";
 import { pricingUnitLabel, pricingUnitPhrase } from "@/components/catalog/labels";
 import { getEquipmentBySlug } from "@/components/catalog/queries";
+import { DISPLAY_BRAND } from "@/lib/display-brand";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: DetailPageProps): Promise<Met
   const item = await getEquipmentBySlug(slug);
 
   if (!item) {
-    return { title: "Oprema nije pronađena - RentBuild" };
+    return { title: `Oprema nije pronađena - ${DISPLAY_BRAND.name}` };
   }
 
   const fallback = `${item.name} u najmu za ${formatPrice(item.priceCents, item.pricingUnit)}${
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: DetailPageProps): Promise<Met
   }.`;
 
   return {
-    title: `${item.name} - RentBuild`,
+    title: `${item.name} - ${DISPLAY_BRAND.name}`,
     description: item.description ?? fallback,
   };
 }
@@ -63,7 +64,7 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
       value: (
         <Link
           href={`/oprema?kategorija=${encodeURIComponent(item.categorySlug)}`}
-          className="rounded-sm font-semibold text-navy-900 underline decoration-brand decoration-2 underline-offset-2 hover:text-navy-700 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+          className="rounded-sm font-semibold text-foreground underline decoration-brand decoration-2 underline-offset-2 hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
         >
           {item.categoryName}
         </Link>
@@ -86,7 +87,7 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
           <li>
             <Link
               href="/oprema"
-              className="rounded-sm font-semibold transition hover:text-navy-900 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+              className="rounded-sm font-semibold transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
             >
               Oprema
             </Link>
@@ -97,7 +98,7 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
           <li>
             <Link
               href={`/oprema?kategorija=${encodeURIComponent(item.categorySlug)}`}
-              className="rounded-sm font-semibold transition hover:text-navy-900 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+              className="rounded-sm font-semibold transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
             >
               {item.categoryName}
             </Link>
@@ -105,7 +106,7 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
           <li aria-hidden className="flex items-center">
             <ChevronRight className="size-4" />
           </li>
-          <li aria-current="page" className="text-navy-900">
+          <li aria-current="page" className="text-foreground">
             {item.name}
           </li>
         </ol>
@@ -115,11 +116,11 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
         {/* LIJEVI STUPAC */}
         <div className="space-y-6 lg:col-span-2">
           <header>
-            <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-navy-900 sm:text-3xl">
+            <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-foreground sm:text-3xl">
               {item.name}
             </h1>
             <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
-              <span className="rounded-full bg-white px-3 py-1 font-semibold text-navy-800 ring-1 ring-black/5">
+              <span className="rounded-full bg-panel px-3 py-1 font-semibold text-navy-800 border border-border">
                 {item.categoryName}
               </span>
               {item.locationName ? (
@@ -138,9 +139,9 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
           {/* GALERIJA */}
           <section
             aria-label="Fotografije opreme"
-            className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-black/5"
+            className="rounded-3xl bg-panel p-4 shadow-sm border border-border"
           >
-            <div className="relative aspect-4/3 w-full overflow-hidden rounded-2xl bg-neutral-100">
+            <div className="relative aspect-4/3 w-full overflow-hidden rounded-2xl bg-panel-soft">
               {mainImage ? (
                 <Image
                   src={mainImage.url}
@@ -163,7 +164,7 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
                 {item.images.map((image) => (
                   <li
                     key={image.id}
-                    className="relative aspect-4/3 overflow-hidden rounded-xl bg-neutral-100 ring-1 ring-black/5"
+                    className="relative aspect-4/3 overflow-hidden rounded-xl bg-panel-soft border border-border"
                   >
                     <Image
                       src={image.url}
@@ -180,9 +181,9 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
           </section>
 
           {/* OPIS */}
-          <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-black/5 sm:p-8">
-            <h2 className="text-lg font-bold text-navy-900">Opis</h2>
-            <p className="mt-3 text-sm leading-relaxed text-neutral-700">
+          <section className="rounded-3xl bg-panel p-6 shadow-sm border border-border sm:p-8">
+            <h2 className="text-lg font-bold text-foreground">Opis</h2>
+            <p className="mt-3 text-sm leading-relaxed text-muted">
               {item.description ??
                 `${item.name} dostupan je za najam ${pricingUnitPhrase(item.pricingUnit)}. Detalje zatraži od najmodavca prije preuzimanja.`}
             </p>
@@ -196,21 +197,21 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
                   <dt className="text-xs font-bold tracking-[0.12em] text-muted uppercase">
                     {spec.label}
                   </dt>
-                  <dd className="mt-1 text-sm font-semibold text-navy-900">{spec.value}</dd>
+                  <dd className="mt-1 text-sm font-semibold text-foreground">{spec.value}</dd>
                 </div>
               ))}
             </dl>
           </section>
 
           {/* NAJMODAVAC */}
-          <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-black/5 sm:p-8">
-            <h2 className="text-lg font-bold text-navy-900">Najmodavac</h2>
+          <section className="rounded-3xl bg-panel p-6 shadow-sm border border-border sm:p-8">
+            <h2 className="text-lg font-bold text-foreground">Najmodavac</h2>
             <div className="mt-4 flex items-start gap-4">
-              <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-surface text-navy-900">
+              <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-surface text-foreground">
                 <Building2 className="size-6" aria-hidden />
               </span>
               <div>
-                <p className="text-base font-bold text-navy-900">{item.providerName}</p>
+                <p className="text-base font-bold text-foreground">{item.providerName}</p>
                 {item.providerPickupAddress ? (
                   <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
                     <MapPin className="size-4 shrink-0 text-brand" aria-hidden />
@@ -218,7 +219,7 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
                   </p>
                 ) : null}
                 {item.providerDescription ? (
-                  <p className="mt-3 text-sm leading-relaxed text-neutral-700">
+                  <p className="mt-3 text-sm leading-relaxed text-muted">
                     {item.providerDescription}
                   </p>
                 ) : null}
@@ -227,9 +228,9 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
           </section>
 
           {/* LOKACIJA */}
-          <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-black/5 sm:p-8">
-            <h2 className="text-lg font-bold text-navy-900">Lokacija preuzimanja</h2>
-            <p className="mt-3 flex items-start gap-2 text-sm text-neutral-700">
+          <section className="rounded-3xl bg-panel p-6 shadow-sm border border-border sm:p-8">
+            <h2 className="text-lg font-bold text-foreground">Lokacija preuzimanja</h2>
+            <p className="mt-3 flex items-start gap-2 text-sm text-muted">
               <MapPin className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
               <span>
                 {pickupAddress ?? item.locationName ?? "Adresa se dogovara s najmodavcem."}
@@ -244,7 +245,7 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
                 href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center gap-2 rounded-xl border border-navy-900/15 px-4 py-2.5 text-sm font-semibold text-navy-900 transition hover:bg-surface focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+                className="mt-4 inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-surface focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
               >
                 <MapPin className="size-4" aria-hidden />
                 Otvori u Google kartama

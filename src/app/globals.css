@@ -1,24 +1,88 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: dark;
+  --background: #081220;
+  --foreground: #f8fafc;
+  --surface: #0d1726;
+  --panel: #111c2d;
+  --panel-soft: #172437;
+  --muted: #a8b3c2;
+  --border: #2a394d;
+  --input: #121f31;
+  --overlay: rgba(8, 18, 32, 0.74);
+}
+
+@media (min-width: 768px) and (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --background: #f3f4f7;
+    --foreground: #101828;
+    --surface: #f3f4f7;
+    --panel: #ffffff;
+    --panel-soft: #eef1f5;
+    --muted: #667085;
+    --border: #d9dee7;
+    --input: #ffffff;
+    --overlay: rgba(8, 18, 32, 0.62);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
   --background: #f3f4f7;
   --foreground: #101828;
+  --surface: #f3f4f7;
+  --panel: #ffffff;
+  --panel-soft: #eef1f5;
+  --muted: #667085;
+  --border: #d9dee7;
+  --input: #ffffff;
+  --overlay: rgba(8, 18, 32, 0.62);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #081220;
+  --foreground: #f8fafc;
+  --surface: #0d1726;
+  --panel: #111c2d;
+  --panel-soft: #172437;
+  --muted: #a8b3c2;
+  --border: #2a394d;
+  --input: #121f31;
+  --overlay: rgba(8, 18, 32, 0.74);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-panel: var(--panel);
+  --color-panel-soft: var(--panel-soft);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-overlay: var(--overlay);
   --color-navy-900: #081220;
   --color-navy-800: #111827;
   --color-navy-700: #1f2a3a;
   --color-brand: #f4b400;
   --color-brand-bright: #ffc400;
-  --color-surface: #f3f4f7;
-  --color-muted: #667085;
   --font-sans: var(--font-inter);
+}
+
+html {
+  background: var(--background);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body {
+    transition: background-color 180ms ease, color 180ms ease;
+  }
 }

@@ -1,5 +1,11 @@
 import Link from "next/link";
 import { SlidersHorizontal } from "lucide-react";
+import {
+  dayKeyFromNumber,
+  dayNumberFromKey,
+  localDayKey,
+} from "@/lib/booking/price";
+import { MAX_CATALOG_DATE_DAYS } from "@/lib/catalog/date-availability";
 import type { CategoryOption } from "./queries";
 
 export type FilterBarValues = {
@@ -7,13 +13,15 @@ export type FilterBarValues = {
   jedinica: string;
   q: string;
   lokacija: string;
+  preuzimanje: string;
+  povrat: string;
   sort: string;
 };
 
 const labelClass =
   "block text-[11px] font-bold tracking-[0.14em] text-muted uppercase";
 const fieldClass =
-  "h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm text-navy-900 transition placeholder:text-muted focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none";
+  "h-11 min-w-0 w-full rounded-xl border border-border bg-input px-3 text-sm text-foreground transition placeholder:text-muted focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none";
 
 /** Listing filters. Plain GET form, so every filter state is a shareable URL. */
 export default function FilterBar({
@@ -23,21 +31,24 @@ export default function FilterBar({
   categories: CategoryOption[];
   values: FilterBarValues;
 }) {
+  const today = localDayKey(new Date());
+  const maxDate = dayKeyFromNumber(dayNumberFromKey(today) + MAX_CATALOG_DATE_DAYS);
+
   return (
     <form
       method="get"
       action="/oprema"
-      className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 sm:p-5"
+      className="overflow-hidden rounded-2xl border border-border bg-panel p-4 shadow-sm sm:p-5"
     >
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="space-y-1.5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
+        <div className="space-y-1.5 xl:col-span-2">
           <label className={labelClass} htmlFor="filter-q">
             Pretraga
           </label>
           <input
             id="filter-q"
             name="q"
-            type="text"
+            type="search"
             defaultValue={values.q}
             placeholder="Naziv ili opis"
             className={fieldClass}
@@ -78,6 +89,36 @@ export default function FilterBar({
         </div>
 
         <div className="space-y-1.5">
+          <label className={labelClass} htmlFor="filter-preuzimanje">
+            Preuzimanje
+          </label>
+          <input
+            id="filter-preuzimanje"
+            name="preuzimanje"
+            type="date"
+            min={today}
+            max={maxDate}
+            defaultValue={values.preuzimanje}
+            className={fieldClass}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label className={labelClass} htmlFor="filter-povrat">
+            Povrat
+          </label>
+          <input
+            id="filter-povrat"
+            name="povrat"
+            type="date"
+            min={today}
+            max={maxDate}
+            defaultValue={values.povrat}
+            className={fieldClass}
+          />
+        </div>
+
+        <div className="space-y-1.5">
           <label className={labelClass} htmlFor="filter-jedinica">
             Naplata
           </label>
@@ -113,14 +154,14 @@ export default function FilterBar({
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-sm font-bold text-navy-900 transition hover:bg-brand-bright focus-visible:ring-2 focus-visible:ring-navy-900 focus-visible:outline-none"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-sm font-bold text-navy-900 transition hover:bg-brand-bright focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
         >
           <SlidersHorizontal className="size-4" aria-hidden />
           Filtriraj
         </button>
         <Link
           href="/oprema"
-          className="rounded-xl px-3 py-2 text-sm font-semibold text-muted transition hover:text-navy-900 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+          className="rounded-xl px-3 py-2 text-sm font-semibold text-muted transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
         >
           Očisti filtere
         </Link>
