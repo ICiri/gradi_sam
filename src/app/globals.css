@@ -13,12 +13,12 @@
   --overlay: rgba(8, 18, 32, 0.74);
 }
 
-@media (min-width: 768px) and (prefers-color-scheme: light) {
+@media (min-width: 768px) {
   :root:not([data-theme]) {
     color-scheme: light;
-    --background: #f3f4f7;
+    --background: #ffffff;
     --foreground: #101828;
-    --surface: #f3f4f7;
+    --surface: #f7f8fa;
     --panel: #ffffff;
     --panel-soft: #eef1f5;
     --muted: #667085;
@@ -30,9 +30,9 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --background: #f3f4f7;
+  --background: #ffffff;
   --foreground: #101828;
-  --surface: #f3f4f7;
+  --surface: #f7f8fa;
   --panel: #ffffff;
   --panel-soft: #eef1f5;
   --muted: #667085;
@@ -85,4 +85,49 @@ body {
   body {
     transition: background-color 180ms ease, color 180ms ease;
   }
+}
+
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Brand logo variants: default mobile theme is dark, default desktop theme is light. */
+.brand-logo-light {
+  display: none;
+}
+
+.brand-logo-dark {
+  display: block;
+}
+
+@media (min-width: 768px) {
+  :root:not([data-theme]) .brand-logo-light {
+    display: block;
+  }
+
+  :root:not([data-theme]) .brand-logo-dark {
+    display: none;
+  }
+}
+
+:root[data-theme="light"] .brand-logo-light {
+  display: block;
+}
+
+:root[data-theme="light"] .brand-logo-dark {
+  display: none;
+}
+
+:root[data-theme="dark"] .brand-logo-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .brand-logo-dark {
+  display: block;
 }

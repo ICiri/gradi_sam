@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ImageOff, MapPin } from "lucide-react";
+import { Heart, ImageOff, MapPin } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { isRemoteImageUrl } from "./image-src";
 import { pricingUnitLabel } from "./labels";
@@ -9,11 +9,81 @@ import type { EquipmentListItem } from "./queries";
 export default function EquipmentCard({
   item,
   priority = false,
+  variant = "default",
 }: {
   item: EquipmentListItem;
   priority?: boolean;
+  variant?: "default" | "home";
 }) {
   const detailHref = `/oprema/${item.slug}`;
+
+  if (variant === "home") {
+    return (
+      <article className="group flex w-[10.5rem] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-border bg-panel shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand/35 hover:shadow-xl sm:w-auto">
+        <Link
+          href={detailHref}
+          className="relative block aspect-[1.18/1] bg-panel-soft"
+        >
+          {item.imageUrl ? (
+            <Image
+              src={item.imageUrl}
+              alt={item.imageAlt ?? item.name}
+              fill
+              sizes="(min-width: 640px) 33vw, 168px"
+              priority={priority}
+              unoptimized={isRemoteImageUrl(item.imageUrl)}
+              className="object-contain p-2 transition duration-300 group-hover:scale-105"
+            />
+          ) : (
+            <span className="flex h-full items-center justify-center text-muted">
+              <ImageOff className="size-7" aria-hidden />
+            </span>
+          )}
+          <span className="absolute top-2 left-2 rounded-full bg-brand px-2 py-1 text-[8px] font-black text-navy-900">
+            Istaknuto
+          </span>
+          <Heart
+            className="absolute top-2 right-2 size-4 rounded-full bg-navy-900/70 p-0.5 text-white"
+            aria-hidden
+          />
+        </Link>
+
+        <div className="flex flex-1 flex-col gap-1.5 p-2.5">
+          <h3 className="line-clamp-2 text-[11px] leading-snug font-bold text-foreground sm:text-sm">
+            <Link
+              href={detailHref}
+              className="rounded-sm transition hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+            >
+              {item.name}
+            </Link>
+          </h3>
+
+          <p className="text-[8px] font-semibold text-muted sm:text-xs">
+            {item.categoryName}
+          </p>
+
+          <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+            {item.locationName ? (
+              <p className="flex min-w-0 items-center gap-1 text-[8px] text-muted sm:text-xs">
+                <MapPin className="size-2.5 shrink-0" aria-hidden />
+                <span className="truncate">{item.locationName}</span>
+              </p>
+            ) : (
+              <span />
+            )}
+            <p className="shrink-0 text-[9px] font-extrabold text-brand sm:text-sm">
+              {formatPrice(item.priceCents, item.pricingUnit)}
+            </p>
+          </div>
+
+          <p className="flex items-center gap-1 text-[8px] font-semibold text-emerald-400 sm:text-xs">
+            <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden />
+            Dostupno
+          </p>
+        </div>
+      </article>
+    );
+  }
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-panel shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand/35 hover:shadow-xl">

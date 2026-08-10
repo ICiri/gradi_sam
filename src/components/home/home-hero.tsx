@@ -8,59 +8,84 @@ import { getPublicI18n } from "@/lib/i18n/server";
 import AvailabilityTape from "./availability-tape";
 
 export default async function HomeHero({ featured }: { featured: FeaturedItem[] }) {
-  const { messages } = await getPublicI18n();
+  const { locale, messages } = await getPublicI18n();
+  const isCroatian = locale === "hr";
 
   return (
-    <section className="relative isolate overflow-hidden bg-navy-900 text-white lg:min-h-[42rem]">
+    <section className="relative isolate overflow-hidden bg-navy-900 text-white lg:min-h-[40rem]">
       <Image
         src="/images/home/construction-site.png"
         alt=""
         fill
         priority
         sizes="100vw"
-        className="-z-30 object-cover object-[61%_center] lg:object-center"
+        className="-z-30 object-cover object-[58%_center] sm:object-[60%_center] lg:object-center"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-20 bg-[linear-gradient(180deg,rgba(8,18,32,0.82)_0%,rgba(8,18,32,0.48)_50%,rgba(8,18,32,0.94)_100%)] lg:bg-[linear-gradient(90deg,rgba(8,18,32,0.97)_0%,rgba(8,18,32,0.82)_38%,rgba(8,18,32,0.22)_72%,rgba(8,18,32,0.42)_100%)]"
+        className="pointer-events-none absolute inset-0 -z-20 bg-[linear-gradient(180deg,rgba(8,18,32,0.9)_0%,rgba(8,18,32,0.62)_45%,rgba(8,18,32,0.94)_100%)] lg:bg-[linear-gradient(90deg,rgba(8,18,32,0.98)_0%,rgba(8,18,32,0.91)_31%,rgba(8,18,32,0.38)_65%,rgba(8,18,32,0.2)_100%)]"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_92%_42%,rgba(244,180,0,0.24),transparent_34%)]"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_84%_38%,rgba(244,180,0,0.18),transparent_29%)]"
       />
 
-      <div className="mx-auto grid w-full max-w-7xl items-center gap-5 px-4 py-10 sm:py-14 lg:grid-cols-[0.9fr_1.1fr] lg:grid-rows-[auto_auto] lg:gap-x-6 lg:gap-y-6 lg:py-16">
-        <div className="relative z-30 order-1 min-w-0 max-w-xl lg:col-start-1 lg:row-start-1">
-          <p className="text-[11px] font-black tracking-[0.1em] text-brand uppercase sm:text-xs">
-            {messages.home.eyebrow}
-          </p>
-          <h1 className="mt-4 text-4xl leading-[1.02] font-black tracking-[-0.035em] text-balance sm:text-5xl lg:text-[3.55rem]">
-            <span className="block">{messages.home.headlineLead}</span>
-            <span className="mt-1 block text-brand">{messages.home.headlineAccent}</span>
-          </h1>
-          <p className="mt-5 max-w-lg text-base leading-relaxed text-neutral-200 sm:text-lg">
-            {messages.home.description}
-          </p>
-          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-neutral-200 sm:text-sm">
-            <li className="flex items-center gap-2">
-              <BadgeCheck className="size-4 text-brand" aria-hidden />
-              {messages.home.verified}
-            </li>
-            <li className="flex items-center gap-2">
-              <BadgeCheck className="size-4 text-brand" aria-hidden />
-              {messages.home.clearPrice}
-            </li>
-          </ul>
+      <div className="mx-auto w-full max-w-7xl px-4 pt-5 pb-5 sm:pt-8 sm:pb-7 lg:py-9">
+        <div className="grid grid-cols-[minmax(0,0.9fr)_minmax(9.5rem,1.1fr)] items-end gap-0 sm:grid-cols-[minmax(0,0.82fr)_minmax(15rem,1.18fr)] lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-center lg:gap-6">
+          <div className="relative z-20 min-w-0 self-center pb-4 sm:max-w-xl sm:pb-7 lg:pb-2">
+            <p className="text-[8px] font-black tracking-[0.13em] text-brand uppercase sm:text-xs">
+              {messages.home.eyebrow}
+            </p>
+
+            <h1 className="mt-2 text-[1.82rem] leading-[0.97] font-black tracking-[-0.05em] text-balance sm:mt-4 sm:text-5xl lg:text-[4.75rem]">
+              {isCroatian ? (
+                <>
+                  <span className="block">
+                    Unajmi <span className="text-brand">moćnu</span>
+                  </span>
+                  <span className="block">opremu,</span>
+                  <span className="block">bilo kada,</span>
+                  <span className="block">bilo gdje.</span>
+                </>
+              ) : (
+                <>
+                  <span className="block">
+                    Rent <span className="text-brand">powerful</span>
+                  </span>
+                  <span className="block">equipment,</span>
+                  <span className="block">anytime,</span>
+                  <span className="block">anywhere.</span>
+                </>
+              )}
+            </h1>
+
+            <p className="mt-3 max-w-lg text-[10px] leading-relaxed text-neutral-300 sm:mt-5 sm:text-base lg:text-lg">
+              {isCroatian
+                ? "Pouzdana oprema za ozbiljne poslove. Brzo, jednostavno i sigurno."
+                : "Reliable equipment for demanding jobs. Fast, simple, and secure."}
+            </p>
+
+            <ul className="mt-4 hidden flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-neutral-100 sm:flex lg:mt-6">
+              <li className="flex items-center gap-2">
+                <BadgeCheck className="size-4 text-brand" aria-hidden />
+                {messages.home.verified}
+              </li>
+              <li className="flex items-center gap-2">
+                <BadgeCheck className="size-4 text-brand" aria-hidden />
+                {messages.home.clearPrice}
+              </li>
+            </ul>
+          </div>
+
+          {featured.length > 0 ? (
+            <div className="relative z-10 min-w-0 self-end lg:-mb-8">
+              <FeaturedEquipment items={featured} labels={messages.carousel} />
+              <AvailabilityTape />
+            </div>
+          ) : null}
         </div>
 
-        {featured.length > 0 ? (
-          <div className="relative z-10 order-2 -mx-2 min-w-0 sm:mx-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:pl-1">
-            <FeaturedEquipment items={featured} labels={messages.carousel} />
-            <AvailabilityTape />
-          </div>
-        ) : null}
-
-        <div className="relative z-30 order-3 min-w-0 lg:col-start-1 lg:row-start-2 lg:col-span-2">
+        <div className="relative z-30 -mt-1 min-w-0 sm:-mt-2 lg:-mt-7">
           <HeroSearch />
         </div>
       </div>

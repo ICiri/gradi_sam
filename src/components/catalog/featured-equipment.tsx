@@ -1,17 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
-  ImageOff,
-  MapPin,
-  Pause,
-  Play,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
 
 import type { PublicMessages } from "@/lib/i18n/public-messages";
 import { isRemoteImageUrl } from "./image-src";
@@ -35,35 +27,17 @@ export default function FeaturedEquipment({
   items: FeaturedItem[];
   labels: PublicMessages["carousel"];
 }) {
-  const rootRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
-  const [previousIndex, setPreviousIndex] = useState<number | null>(null);
-  const [interactionPaused, setInteractionPaused] = useState(false);
-  const [manuallyPaused, setManuallyPaused] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [pageHidden, setPageHidden] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  const goTo = useCallback(
-    (nextIndex: number) => {
-      if (items.length === 0) return;
-      setIndex((current) => {
-        const normalized = ((nextIndex % items.length) + items.length) % items.length;
-        if (normalized !== current) setPreviousIndex(current);
-        return normalized;
-      });
-    },
-    [items.length],
-  );
-
-  const next = useCallback(() => goTo(index + 1), [goTo, index]);
-  const previous = useCallback(() => goTo(index - 1), [goTo, index]);
-
   useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReducedMotion(query.matches);
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(media.matches);
     update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
   }, []);
 
   useEffect(() => {
@@ -74,23 +48,20 @@ export default function FeaturedEquipment({
   }, []);
 
   useEffect(() => {
-    if (
-      reducedMotion ||
-      interactionPaused ||
-      manuallyPaused ||
-      pageHidden ||
-      items.length < 2
-    ) {
-      return;
-    }
-    const timer = window.setTimeout(next, ROTATE_MS);
+    if (paused || pageHidden || reducedMotion || items.length < 2) return;
+
+    const timer = window.setTimeout(() => {
+      setIndex((current) => (current + 1) % items.length);
+    }, ROTATE_MS);
+
     return () => window.clearTimeout(timer);
-  }, [interactionPaused, items.length, manuallyPaused, next, pageHidden, reducedMotion]);
+  }, [index, items.length, pageHidden, paused, reducedMotion]);
 
   useEffect(() => {
     if (items.length < 2) return;
     const upcoming = items[(index + 1) % items.length]?.imageUrl;
     if (!upcoming) return;
+
     const image = new window.Image();
     image.src = upcoming;
     void image.decode?.().catch(() => undefined);
@@ -99,136 +70,97 @@ export default function FeaturedEquipment({
   if (items.length === 0) return null;
 
   const activeIndex = index % items.length;
+  const activeItem = items[activeIndex];
+  const goPrev = () => setIndex((current) => (current - 1 + items.length) % items.length);
+  const goNext = () => setIndex((current) => (current + 1) % items.length);
 
   return (
     <div
-      ref={rootRef}
       role="region"
       aria-roledescription="carousel"
       aria-label={labels.label}
-      className="relative w-full"
-      onMouseEnter={() => setInteractionPaused(true)}
-      onMouseLeave={() => setInteractionPaused(false)}
-      onFocusCapture={() => setInteractionPaused(true)}
-      onBlurCapture={(event) => {
-        if (!rootRef.current?.contains(event.relatedTarget as Node | null)) {
-          setInteractionPaused(false);
-        }
-      }}
+      className="relative h-[16rem] w-full sm:h-[22rem] lg:h-[33rem]"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
     >
-      <div className="relative min-h-[21rem] overflow-visible sm:min-h-[26rem] lg:min-h-[32rem]">
-        {items.map((item, itemIndex) => {
-          const isActive = itemIndex === activeIndex;
-          const isOutgoing = itemIndex === previousIndex;
-          return (
-            <Link
-              key={item.id}
-              href={`/oprema/${item.slug}`}
-              aria-hidden={!isActive}
-              tabIndex={isActive ? undefined : -1}
-              className={`absolute inset-0 z-10 transition-[opacity,transform] duration-[800ms] ease-out motion-reduce:transition-none ${
-                isActive
-                  ? "translate-x-0 opacity-100"
-                  : isOutgoing
-                    ? "pointer-events-none -translate-x-4 opacity-0"
-                    : "pointer-events-none translate-x-6 opacity-0"
-              }`}
-            >
-              <span className="absolute inset-x-0 top-0 bottom-20 block sm:bottom-18">
-                {item.imageUrl ? (
-                  <Image
-                    src={item.imageUrl}
-                    alt={item.imageAlt ?? item.name}
-                    fill
-                    sizes="(min-width: 1280px) 620px, (min-width: 768px) 52vw, 100vw"
-                    priority={itemIndex === 0}
-                    unoptimized={isRemoteImageUrl(item.imageUrl)}
-                    className="object-contain object-bottom drop-shadow-[0_22px_18px_rgba(0,0,0,0.48)]"
-                  />
-                ) : (
-                  <span className="flex h-full items-center justify-center text-neutral-300">
-                    <ImageOff className="size-10" aria-hidden />
-                  </span>
-                )}
-              </span>
+      {items.map((item, itemIndex) => {
+        const isActive = itemIndex === activeIndex;
 
-              <span className="absolute right-2 bottom-2 left-2 flex items-end justify-between gap-3 rounded-2xl border border-white/15 bg-navy-900/78 px-4 py-3 text-white shadow-xl backdrop-blur-md sm:right-8 sm:left-8">
-                <span className="block min-w-0">
-                  <span className="flex items-center gap-2 text-[10px] font-extrabold tracking-[0.16em] text-brand uppercase">
-                    <span className="size-1.5 rounded-full bg-brand" aria-hidden />
-                    {labels.available}
-                  </span>
-                  <span className="mt-1 block truncate text-sm font-extrabold sm:text-base">
-                    {item.name}
-                  </span>
-                  {item.locationName ? (
-                    <span className="mt-1 flex items-center gap-1.5 text-xs text-neutral-300">
-                      <MapPin className="size-3.5 shrink-0 text-brand" aria-hidden />
-                      {item.locationName}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="flex shrink-0 items-center gap-2">
-                  <span className="text-sm font-extrabold sm:text-base">{item.priceLabel}</span>
-                  <ArrowUpRight className="size-4 text-brand" aria-hidden />
-                </span>
+        return (
+          <Link
+            key={item.id}
+            href={`/oprema/${item.slug}`}
+            aria-hidden={!isActive}
+            aria-label={`${labels.show} ${item.name}`}
+            tabIndex={isActive ? 0 : -1}
+            className={`absolute inset-0 transition-opacity duration-300 ease-linear motion-reduce:transition-none ${
+              isActive ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"
+            }`}
+          >
+            {item.imageUrl ? (
+              <Image
+                src={item.imageUrl}
+                alt={item.imageAlt ?? item.name}
+                fill
+                sizes="(min-width: 1280px) 720px, (min-width: 768px) 52vw, 68vw"
+                priority={itemIndex === 0}
+                unoptimized={isRemoteImageUrl(item.imageUrl)}
+                className="origin-bottom object-contain object-bottom drop-shadow-[0_26px_24px_rgba(0,0,0,0.55)] lg:translate-y-6 lg:scale-[0.86]"
+              />
+            ) : (
+              <span className="flex h-full items-center justify-center text-neutral-300">
+                <ImageOff className="size-10" aria-hidden />
               </span>
-            </Link>
-          );
-        })}
-      </div>
+            )}
+          </Link>
+        );
+      })}
 
       {items.length > 1 ? (
-        <div className="relative z-30 mt-2 flex items-center justify-center gap-2">
+        <>
           <button
             type="button"
-            onClick={previous}
+            onClick={goPrev}
             aria-label={labels.previous}
-            className="inline-flex size-9 items-center justify-center rounded-full border border-white/20 bg-navy-900/70 text-white backdrop-blur transition hover:border-brand hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+            className="absolute left-0 top-1/2 z-20 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-navy-900/70 text-white shadow-lg backdrop-blur transition hover:border-brand/50 hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:left-2 lg:size-12"
           >
-            <ChevronLeft className="size-4" aria-hidden />
+            <ChevronLeft className="size-5 lg:size-6" aria-hidden />
           </button>
-
-          <div className="flex items-center gap-1.5" aria-label="Odabir stroja">
-            {items.map((item, itemIndex) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => goTo(itemIndex)}
-                aria-label={`${labels.show} ${item.name}`}
-                aria-current={itemIndex === activeIndex}
-                className={`h-2.5 rounded-full transition-all focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none ${
-                  itemIndex === activeIndex
-                    ? "w-7 bg-brand"
-                    : "w-2.5 bg-white/35 hover:bg-white/70"
-                }`}
-              />
-            ))}
-          </div>
-
           <button
             type="button"
-            onClick={next}
+            onClick={goNext}
             aria-label={labels.next}
-            className="inline-flex size-9 items-center justify-center rounded-full border border-white/20 bg-navy-900/70 text-white backdrop-blur transition hover:border-brand hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+            className="absolute right-0 top-1/2 z-20 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-navy-900/70 text-white shadow-lg backdrop-blur transition hover:border-brand/50 hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:right-2 lg:size-12"
           >
-            <ChevronRight className="size-4" aria-hidden />
+            <ChevronRight className="size-5 lg:size-6" aria-hidden />
           </button>
-          <button
-            type="button"
-            onClick={() => setManuallyPaused((value) => !value)}
-            aria-label={manuallyPaused ? labels.play : labels.pause}
-            aria-pressed={manuallyPaused}
-            className="ml-1 inline-flex size-9 items-center justify-center rounded-full border border-white/20 bg-navy-900/70 text-white backdrop-blur transition hover:border-brand hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
-          >
-            {manuallyPaused ? (
-              <Play className="size-3.5" aria-hidden />
-            ) : (
-              <Pause className="size-3.5" aria-hidden />
-            )}
-          </button>
-        </div>
+
+          <div className="absolute bottom-1 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 lg:bottom-3">
+            {items.map((item, itemIndex) => {
+              const active = itemIndex === activeIndex;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setIndex(itemIndex)}
+                  aria-label={`${labels.show} ${item.name}`}
+                  className={`rounded-full transition focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none ${
+                    active
+                      ? "h-2.5 w-8 bg-brand"
+                      : "size-2.5 bg-white/65 hover:bg-white"
+                  }`}
+                />
+              );
+            })}
+          </div>
+        </>
       ) : null}
+
+      <p className="sr-only" aria-live="polite">
+        {activeItem.name}. {labels.available}.
+      </p>
     </div>
   );
 }

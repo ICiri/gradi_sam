@@ -3,6 +3,7 @@
 import { spawnSync } from "node:child_process";
 
 const config = {
+  appPort: process.env.APP_PORT || process.env.PORT || "3000",
   pgName: process.env.PG_NAME || "rentbuild-db",
   mailName: process.env.MAIL_NAME || "rentbuild-mail",
   bindAddress: process.env.BIND_ADDRESS || "127.0.0.1",
@@ -33,21 +34,23 @@ function validatePort(name, value) {
   }
 }
 
-function docker(args, options = {}) {
-  const result = spawnSync("docker", args, {
+function run(command, args, options = {}) {
+  return spawnSync(command, args, {
     encoding: "utf8",
     windowsHide: true,
     ...options,
   });
+}
 
-  if (result.error?.code === "ENOENT") {
-    fail("Docker CLI is not installed or is not on PATH");
-  }
-  return result;
+function docker(args, options = {}) {
+  return run("docker", args, options);
 }
 
 function requireDocker() {
   const result = docker(["info"]);
+  if (result.error?.code === "ENOENT") {
+    fail("Docker CLI is not installed or is not on PATH");
+  }
   if (result.status !== 0) {
     fail("Docker daemon is unavailable; start Docker Desktop and retry. Diagnostic output follows:", result);
   }
@@ -170,6 +173,80 @@ async function waitForPostgres() {
   }
 }
 
+function stopWindowsListener(port) {
+  const psScript = `
+$connections = @(Get-NetTCPConnection -LocalPort ${port} -State Listen -ErrorAction SilentlyContinue)
+$processIds = @($connections | Select-Object -ExpandProperty OwningProcess -Unique)
+
+if ($processIds.Count -eq 0) {
+  Write-Output "application port ${port} is already free"
+  exit 0
+}
+
+foreach ($processId in $processIds) {
+  $process = Get-Process -Id $processId -ErrorAction SilentlyContinue
+  if ($null -eq $process) { continue }
+
+  Write-Output ("stopping application process {0} ({1}) on port ${port}" -f $processId, $process.ProcessName)
+  & taskkill.exe /PID $processId /T /F | Out-Null
+  if ($LASTEXITCODE -ne 0) {
+    Write-Error "could not stop process $processId on port ${port}"
+    exit 1
+  }
+}
+`;
+
+  const result = run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", psScript]);
+  if (result.status !== 0) fail(`could not stop the application listening on port ${port}`, result);
+  if (result.stdout) process.stdout.write(result.stdout);
+}
+
+function stopUnixListener(port) {
+  const shellScript = `
+pids=""
+if command -v lsof >/dev/null 2>&1; then
+  pids=$(lsof -tiTCP:${port} -sTCP:LISTEN 2>/dev/null || true)
+elif command -v fuser >/dev/null 2>&1; then
+  pids=$(fuser ${port}/tcp 2>/dev/null || true)
+else
+  echo "warning: neither lsof nor fuser is installed; cannot inspect application port ${port}" >&2
+  exit 0
+fi
+
+if [ -z "$pids" ]; then
+  echo "application port ${port} is already free"
+  exit 0
+fi
+
+for process_id in $pids; do
+  echo "stopping application process $process_id on port ${port}"
+  kill -TERM "$process_id" 2>/dev/null || true
+done
+
+sleep 1
+
+for process_id in $pids; do
+  if kill -0 "$process_id" 2>/dev/null; then
+    kill -KILL "$process_id" 2>/dev/null || true
+  fi
+done
+`;
+
+  const result = run("sh", ["-c", shellScript]);
+  if (result.status !== 0) fail(`could not stop the application listening on port ${port}`, result);
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+}
+
+function stopApplication() {
+  const port = Number(config.appPort);
+  if (process.platform === "win32") {
+    stopWindowsListener(port);
+  } else {
+    stopUnixListener(port);
+  }
+}
+
 function stopContainers() {
   let found = false;
   for (const name of [config.pgName, config.mailName]) {
@@ -181,17 +258,41 @@ function stopContainers() {
   if (!found) console.log("development containers are already stopped");
 }
 
+function stopContainersIfDockerIsAvailable() {
+  const info = docker(["info"]);
+
+  if (info.error?.code === "ENOENT") {
+    console.log("Docker CLI is unavailable; application was stopped, Docker cleanup skipped");
+    return;
+  }
+
+  if (info.status !== 0) {
+    console.log("Docker daemon is unavailable; application was stopped, Docker cleanup skipped");
+    return;
+  }
+
+  stopContainers();
+}
+
 function printHelp() {
   console.error("usage: node scripts/compose.mjs up|down|stop|ps|logs [container]|psql");
 }
 
 async function main() {
+  validatePort("APP_PORT", config.appPort);
   validatePort("PG_PORT", config.pgPort);
   validatePort("SMTP_PORT", config.smtpPort);
   validatePort("MAILPIT_PORT", config.mailpitPort);
   validatePositiveInteger("WAIT_TIMEOUT_SECONDS", config.waitTimeoutSeconds);
 
   const command = process.argv[2] || "up";
+
+  if (command === "down" || command === "stop") {
+    stopApplication();
+    stopContainersIfDockerIsAvailable();
+    return;
+  }
+
   requireDocker();
 
   switch (command) {
@@ -204,10 +305,6 @@ async function main() {
       await waitForPostgres();
       console.log(`postgres: postgres://postgres:postgres@localhost:${config.pgPort}/rentbuild`);
       console.log(`mailpit:  http://localhost:${config.mailpitPort} (smtp localhost:${config.smtpPort})`);
-      break;
-    case "down":
-    case "stop":
-      stopContainers();
       break;
     case "ps": {
       const result = docker([

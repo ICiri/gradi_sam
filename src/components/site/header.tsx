@@ -1,7 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
-import { UserRound } from "lucide-react";
+import { Search, UserRound } from "lucide-react";
 import ThemeToggle from "@/components/theme/theme-toggle";
-import { DISPLAY_BRAND } from "@/lib/display-brand";
 import { getPublicI18n } from "@/lib/i18n/server";
 import { getCurrentUser } from "@/lib/session";
 import LocaleToggle from "./locale-toggle";
@@ -31,21 +31,34 @@ export default async function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-panel/96 text-foreground shadow-sm backdrop-blur-xl">
-      <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-4 lg:h-[5.15rem]">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 lg:h-[5.15rem]">
         <Link
           href="/"
-          className="flex flex-col rounded-md leading-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+          aria-label={locale === "hr" ? "RentEquip — početna" : "RentEquip — home"}
+          className="relative block h-8 w-[8.6rem] shrink-0 rounded-md focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none lg:h-11 lg:w-[11.7rem]"
         >
-          <span className="text-xl font-black tracking-[-0.04em] lg:text-2xl">
-            {DISPLAY_BRAND.leading}
-            <span className="text-brand">{DISPLAY_BRAND.accent}</span>
-          </span>
-          <span className="mt-1 text-[8px] font-bold tracking-[0.22em] text-muted uppercase lg:hidden">
-            Equipment rentals
-          </span>
+          <Image
+            src="/images/brand/rentequip-logo-light.png"
+            alt=""
+            fill
+            priority
+            sizes="(min-width: 1024px) 188px, 138px"
+            className="brand-logo-light object-contain object-left"
+          />
+          <Image
+            src="/images/brand/rentequip-logo-dark.png"
+            alt=""
+            fill
+            priority
+            sizes="(min-width: 1024px) 188px, 138px"
+            className="brand-logo-dark object-contain object-left"
+          />
         </Link>
 
-        <nav aria-label={locale === "hr" ? "Glavna navigacija" : "Main navigation"} className="hidden h-full items-center gap-9 lg:flex">
+        <nav
+          aria-label={locale === "hr" ? "Glavna navigacija" : "Main navigation"}
+          className="hidden h-full items-center gap-9 lg:flex"
+        >
           {navLinks.map((link, index) => (
             <Link
               key={link.href}
@@ -62,8 +75,10 @@ export default async function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <LocaleToggle locale={locale} />
-          <ThemeToggle />
+          <div className="hidden items-center gap-2 lg:flex">
+            <LocaleToggle locale={locale} />
+            <ThemeToggle />
+          </div>
 
           {providerLinks.map((link) => (
             <Link
@@ -81,6 +96,14 @@ export default async function Header() {
           >
             <UserRound className="size-4" aria-hidden />
             {account.label}
+          </Link>
+
+          <Link
+            href="/#hero-q"
+            aria-label={locale === "hr" ? "Pretraži opremu" : "Search equipment"}
+            className="inline-flex size-10 items-center justify-center rounded-xl border border-border bg-panel-soft text-foreground transition hover:border-brand/60 hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none lg:hidden"
+          >
+            <Search className="size-5" aria-hidden />
           </Link>
 
           <MobileNav

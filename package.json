@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+	"prestart": "node scripts/compose.mjs up",
     "start": "next start -H 0.0.0.0 -p 3000",
     "stop": "node scripts/compose.mjs stop",
     "lint": "eslint",

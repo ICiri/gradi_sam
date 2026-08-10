@@ -35,9 +35,9 @@ export default function KolaciciPage() {
           head={["Kolačić", "Kategorija", "Čemu služi", "Trajanje"]}
           rows={[
             [
-              "rentbuild.session_token",
+              "rentbuild.session_token, preko https __Secure-rentbuild.session_token",
               "nužni",
-              "Drži vas prijavljenima. httpOnly, sameSite lax, nedostupan JavaScriptu.",
+              "Drži vas prijavljenima. httpOnly, sameSite lax, nedostupan JavaScriptu, a preko https i s oznakom Secure.",
               "do 7 dana",
             ],
             [

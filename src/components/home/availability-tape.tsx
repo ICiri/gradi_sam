@@ -1,25 +1,18 @@
+import Image from "next/image";
+
 export default function AvailabilityTape() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute right-[-12%] bottom-[34%] left-[-12%] z-20 -rotate-6 overflow-hidden bg-brand py-3 text-center text-navy-900 shadow-[0_14px_28px_rgba(0,0,0,0.38)] ring-1 ring-black/40 sm:bottom-[31%] lg:right-[-8%] lg:bottom-[29%] lg:left-[-4%]"
+      className="pointer-events-none absolute top-3 right-[-3.2rem] z-30 w-[13.5rem] rotate-[14deg] sm:top-4 sm:right-[-2.5rem] sm:w-[18rem] lg:top-[4.5rem] lg:right-[-1.5rem] lg:w-[21rem] lg:rotate-[13deg]"
     >
-      <span
-        className="absolute inset-x-0 top-0 h-1.5"
-        style={{
-          backgroundImage:
-            "repeating-linear-gradient(135deg, #111827 0 18px, #F4B400 18px 36px)",
-        }}
-      />
-      <p className="text-xs font-black tracking-[0.32em] uppercase sm:text-sm lg:text-base">
-        DOSTUPNO ODMAH
-      </p>
-      <span
-        className="absolute inset-x-0 bottom-0 h-1.5"
-        style={{
-          backgroundImage:
-            "repeating-linear-gradient(135deg, #111827 0 18px, #F4B400 18px 36px)",
-        }}
+      <Image
+        src="/images/home/preuzmi-odmah-ribbon.png"
+        alt=""
+        width={1407}
+        height={197}
+        priority
+        className="h-auto w-full select-none drop-shadow-[0_16px_30px_rgba(0,0,0,0.5)]"
       />
     </div>
   );
