@@ -14,16 +14,20 @@ import {
   type EquipmentFilters,
   type EquipmentSort,
 } from "@/components/catalog/queries";
-import { parseCatalogDateRange } from "@/lib/catalog/date-availability";
+import { parseCatalogDateRange, type CatalogDateErrorCode } from "@/lib/catalog/date-availability";
 import { DISPLAY_BRAND } from "@/lib/display-brand";
+import { publicCategoryLabel, type PublicLocale } from "@/lib/i18n/public-messages";
+import { getPublicI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `Oprema za najam - ${DISPLAY_BRAND.name}`,
-  description:
-    "Pregledaj građevinsku opremu dostupnu za najam po satu ili danu, filtriraj po kategoriji, lokaciji i datumu te rezerviraj termin online.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { messages } = await getPublicI18n();
+  return {
+    title: `${messages.catalog.title} - ${DISPLAY_BRAND.name}`,
+    description: messages.catalog.description,
+  };
+}
 
 const SORT_PARAMS: Record<string, EquipmentSort> = {
   "cijena-uzlazno": "price-asc",
@@ -35,9 +39,29 @@ function firstParam(value: string | string[] | undefined): string {
   return (raw ?? "").trim();
 }
 
-function formatDayKey(dayKey: string): string {
+function formatDayKey(dayKey: string, locale: PublicLocale): string {
   const [year, month, day] = dayKey.split("-");
-  return `${day}.${month}.${year}.`;
+  return locale === "hr" ? `${day}.${month}.${year}.` : `${month}/${day}/${year}`;
+}
+
+function dateErrorMessage(code: CatalogDateErrorCode, locale: PublicLocale): string {
+  const messages: Record<PublicLocale, Record<CatalogDateErrorCode, string>> = {
+    hr: {
+      invalid: "Unesi ispravne datume preuzimanja i povrata.",
+      reversed: "Datum povrata ne može biti prije preuzimanja.",
+      past: "Datum preuzimanja ne može biti u prošlosti.",
+      too_far: "Dostupnost možeš provjeriti najviše šest mjeseci unaprijed.",
+      too_long: "Odabrano razdoblje može trajati najviše šest mjeseci.",
+    },
+    en: {
+      invalid: "Enter valid pick-up and return dates.",
+      reversed: "The return date cannot be before the pick-up date.",
+      past: "The pick-up date cannot be in the past.",
+      too_far: "Availability can be checked up to six months ahead.",
+      too_long: "The selected period can be up to six months long.",
+    },
+  };
+  return messages[locale][code];
 }
 
 export default async function OpremaPage({
@@ -45,7 +69,10 @@ export default async function OpremaPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const params = await searchParams;
+  const [params, { locale, messages }] = await Promise.all([
+    searchParams,
+    getPublicI18n(),
+  ]);
 
   const kategorijaParam = firstParam(params.kategorija);
   const jedinicaParam = firstParam(params.jedinica);
@@ -74,14 +101,16 @@ export default async function OpremaPage({
   const { items, total } = await searchEquipment(filters);
 
   const activeFilters = [
-    activeCategory ? activeCategory.name : null,
-    pricingUnit ? pricingUnitLabel(pricingUnit).toLowerCase() : null,
-    lokacija ? `lokacija: ${lokacija}` : null,
-    q ? `pretraga: ${q}` : null,
+    activeCategory
+      ? publicCategoryLabel(locale, activeCategory.slug, activeCategory.name)
+      : null,
+    pricingUnit ? pricingUnitLabel(pricingUnit, locale).toLowerCase() : null,
+    lokacija ? `${locale === "hr" ? "lokacija" : "location"}: ${lokacija}` : null,
+    q ? `${locale === "hr" ? "pretraga" : "search"}: ${q}` : null,
     dateResult.range
       ? dateResult.range.fromKey === dateResult.range.toKey
-        ? `datum: ${formatDayKey(dateResult.range.fromKey)}`
-        : `termin: ${formatDayKey(dateResult.range.fromKey)} - ${formatDayKey(dateResult.range.toKey)}`
+        ? `${locale === "hr" ? "datum" : "date"}: ${formatDayKey(dateResult.range.fromKey, locale)}`
+        : `${locale === "hr" ? "termin" : "period"}: ${formatDayKey(dateResult.range.fromKey, locale)} - ${formatDayKey(dateResult.range.toKey, locale)}`
       : null,
   ].filter((value): value is string => Boolean(value));
 
@@ -90,13 +119,15 @@ export default async function OpremaPage({
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-            Oprema za najam
+            {messages.catalog.title}
           </h1>
           <p className="mt-2 text-sm text-muted">
-            <span className="font-bold text-foreground">{machineCountLabel(total)}</span>
+            <span className="font-bold text-foreground">
+              {machineCountLabel(total, locale)}
+            </span>
             {activeFilters.length > 0
               ? ` (${activeFilters.join(", ")})`
-              : " dostupno za rezervaciju"}
+              : ` ${messages.catalog.availableForBooking}`}
           </p>
         </div>
       </header>
@@ -104,6 +135,8 @@ export default async function OpremaPage({
       <div className="mt-6">
         <FilterBar
           categories={categories}
+          locale={locale}
+          labels={messages}
           values={{
             kategorija: activeCategory?.slug ?? "",
             jedinica: pricingUnit ? jedinicaParam : "",
@@ -123,7 +156,8 @@ export default async function OpremaPage({
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
           <span>
-            {dateResult.error.message} Ostali filteri su primijenjeni bez datumskog ograničenja.
+            {dateErrorMessage(dateResult.error.code, locale)}{" "}
+            {messages.catalog.invalidDateSuffix}
           </span>
         </div>
       ) : null}
@@ -131,7 +165,13 @@ export default async function OpremaPage({
       {items.length > 0 ? (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item, itemIndex) => (
-            <EquipmentCard key={item.id} item={item} priority={itemIndex === 0} />
+            <EquipmentCard
+              key={item.id}
+              item={item}
+              priority={itemIndex === 0}
+              locale={locale}
+              labels={messages.catalog}
+            />
           ))}
         </div>
       ) : (
@@ -140,17 +180,16 @@ export default async function OpremaPage({
             <SearchX className="size-6" aria-hidden />
           </span>
           <h2 className="text-lg font-bold text-foreground">
-            Nema strojeva koji odgovaraju filterima
+            {messages.catalog.noResults}
           </h2>
           <p className="max-w-md text-sm text-muted">
-            Pokušaj s drugim datumom, kategorijom ili širom lokacijom, ili očisti filtere
-            pa pregledaj svu dostupnu opremu.
+            {messages.catalog.noResultsText}
           </p>
           <Link
             href="/oprema"
             className="mt-2 inline-flex items-center justify-center rounded-xl bg-brand px-5 py-3 text-sm font-bold text-navy-900 transition hover:bg-brand-bright focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
           >
-            Očisti filtere
+            {messages.catalog.clear}
           </Link>
         </div>
       )}

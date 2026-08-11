@@ -32,6 +32,8 @@ export type PublicMessages = {
     providerTitle: string;
     providerDescription: string;
     providerAction: string;
+    stepLabel: string;
+    featuredBadge: string;
     steps: Array<{ title: string; text: string }>;
     trust: Array<{ title: string; text: string }>;
   };
@@ -79,7 +81,10 @@ export type PublicMessages = {
     details: string;
     reserve: string;
     available: string;
+    availableForBooking: string;
+    invalidDateSuffix: string;
   };
+  categories: Record<string, string>;
   footer: {
     description: string;
     catalog: string;
@@ -127,6 +132,8 @@ export const publicMessages: Record<PublicLocale, PublicMessages> = {
       providerDescription:
         "Objavi stroj, postavi cijenu po satu ili danu i primaj rezervacije bez telefonskih dogovaranja.",
       providerAction: "Postani najmodavac",
+      stepLabel: "Korak",
+      featuredBadge: "Istaknuto",
       steps: [
         { title: "Odaberi opremu", text: "Filtriraj po kategoriji, lokaciji i cijeni." },
         { title: "Odaberi termin", text: "Kalendar prikazuje slobodne dane i sate." },
@@ -134,10 +141,10 @@ export const publicMessages: Record<PublicLocale, PublicMessages> = {
         { title: "Preuzmi na lokaciji", text: "Preuzmi stroj u dogovoreno vrijeme." },
       ],
       trust: [
-        { title: "Provjereni najmodavci", text: "Jasno vidiš tko iznajmljuje opremu." },
-        { title: "Transparentne cijene", text: "Cijena i polog prikazani su unaprijed." },
-        { title: "Jednostavna rezervacija", text: "Pošalji zahtjev u nekoliko koraka." },
-        { title: "Podrška na hrvatskom", text: "Pomoć oko opreme i rezervacije." },
+        { title: "Stvarna dostupnost", text: "Termini se provjeravaju prema pravilima i rezervacijama." },
+        { title: "Transparentni troškovi", text: "Cijena najma i polog prikazani su unaprijed." },
+        { title: "Jednostavna rezervacija", text: "Zahtjev šalješ online u nekoliko jasnih koraka." },
+        { title: "Siguran račun", text: "Zaštićene radnje dostupne su samo prijavljenim korisnicima." },
       ],
     },
     search: {
@@ -184,6 +191,16 @@ export const publicMessages: Record<PublicLocale, PublicMessages> = {
       details: "Detalji",
       reserve: "Rezerviraj",
       available: "Dostupno",
+      availableForBooking: "dostupno za rezervaciju",
+      invalidDateSuffix: "Ostali filteri primijenjeni su bez datumskog ograničenja.",
+    },
+    categories: {
+      bageri: "Bageri",
+      utovarivaci: "Utovarivači",
+      vilicari: "Viličari",
+      rovokopaci: "Rovokopači",
+      mjesalice: "Mješalice za beton",
+      agregati: "Agregati",
     },
     footer: {
       description: "Najam građevinske opreme na jednom mjestu, s online rezervacijom.",
@@ -230,6 +247,8 @@ export const publicMessages: Record<PublicLocale, PublicMessages> = {
       providerDescription:
         "Publish a machine, set hourly or daily pricing, and receive booking requests online.",
       providerAction: "List your equipment",
+      stepLabel: "Step",
+      featuredBadge: "Featured",
       steps: [
         { title: "Choose equipment", text: "Filter by category, location and price." },
         { title: "Choose dates", text: "The calendar shows free days and hours." },
@@ -237,10 +256,10 @@ export const publicMessages: Record<PublicLocale, PublicMessages> = {
         { title: "Pick it up", text: "Collect the machine at the agreed time." },
       ],
       trust: [
-        { title: "Verified owners", text: "See clearly who provides each machine." },
-        { title: "Transparent prices", text: "Price and deposit are shown in advance." },
-        { title: "Simple booking", text: "Send a request in a few clear steps." },
-        { title: "Helpful support", text: "Get help with equipment and bookings." },
+        { title: "Real availability", text: "Slots are checked against rules and existing bookings." },
+        { title: "Transparent costs", text: "Rental price and deposit are shown in advance." },
+        { title: "Simple booking", text: "Send your request online in a few clear steps." },
+        { title: "Secure account", text: "Protected actions are available only to signed-in users." },
       ],
     },
     search: {
@@ -287,6 +306,16 @@ export const publicMessages: Record<PublicLocale, PublicMessages> = {
       details: "Details",
       reserve: "Book",
       available: "Available",
+      availableForBooking: "available to book",
+      invalidDateSuffix: "Other filters were applied without a date restriction.",
+    },
+    categories: {
+      bageri: "Excavators",
+      utovarivaci: "Skid steer loaders",
+      vilicari: "Forklifts",
+      rovokopaci: "Backhoe loaders",
+      mjesalice: "Concrete mixers",
+      agregati: "Generators",
     },
     footer: {
       description: "Construction equipment rental in one place, with online booking.",
@@ -300,3 +329,11 @@ export const publicMessages: Record<PublicLocale, PublicMessages> = {
     },
   },
 };
+
+export function publicCategoryLabel(
+  locale: PublicLocale,
+  slug: string,
+  fallback: string,
+): string {
+  return publicMessages[locale].categories[slug] ?? fallback;
+}

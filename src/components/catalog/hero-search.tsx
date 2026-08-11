@@ -106,9 +106,9 @@ export default async function HeroSearch() {
         <div className="flex items-end">
           <button
             type="submit"
-            className="inline-flex h-9 items-center justify-center gap-1 rounded-lg bg-brand px-3 text-[9px] font-extrabold text-navy-900 transition hover:bg-brand-bright focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none sm:h-10 sm:px-4 sm:text-xs lg:h-12 lg:rounded-xl lg:px-6 lg:text-sm"
+            className="inline-flex h-9 items-center justify-center gap-1 rounded-lg bg-brand px-2 text-[8px] font-extrabold text-navy-900 transition hover:bg-brand-bright focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none sm:h-10 sm:px-4 sm:text-xs lg:h-12 lg:rounded-xl lg:px-6 lg:text-sm"
           >
-            <span className="hidden sm:inline">{messages.search.action}</span>
+            <span>{messages.search.action}</span>
             <span aria-hidden>→</span>
           </button>
         </div>

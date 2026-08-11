@@ -1,23 +1,24 @@
 import Link from "next/link";
 import CookieSettingsLink from "@/components/consent/cookie-settings-link";
 import { DISPLAY_BRAND } from "@/lib/display-brand";
-
-const catalogLinks = [
-  { href: "/oprema", label: "Oprema" },
-  { href: "/#kako-radi", label: "Kako radi" },
-  { href: "/registracija?tip=najmodavac", label: "Postani najmodavac" },
-];
-
-const legalLinks = [
-  { href: "/uvjeti", label: "Uvjeti korištenja" },
-  { href: "/privatnost", label: "Politika privatnosti" },
-  { href: "/kolacici", label: "Kolačići" },
-];
+import { getPublicI18n } from "@/lib/i18n/server";
 
 const linkClass =
   "rounded-sm text-sm text-neutral-400 transition hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none";
 
-export default function Footer() {
+export default async function Footer() {
+  const { locale, messages } = await getPublicI18n();
+  const catalogLinks = [
+    { href: "/oprema", label: messages.header.equipment },
+    { href: "/#kako-radi", label: messages.header.howItWorks },
+    { href: "/registracija?tip=najmodavac", label: messages.header.becomeProvider },
+  ];
+  const legalLinks = [
+    { href: "/uvjeti", label: messages.footer.terms },
+    { href: "/privatnost", label: messages.footer.privacy },
+    { href: "/kolacici", label: messages.footer.cookies },
+  ];
+
   return (
     <footer className="mt-20 bg-navy-900 text-neutral-400">
       <div className="mx-auto max-w-7xl px-4 py-14">
@@ -27,17 +28,17 @@ export default function Footer() {
               href="/"
               className="rounded-md text-lg font-extrabold tracking-tight text-white focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
             >
-              {DISPLAY_BRAND.leading}<span className="text-brand">{DISPLAY_BRAND.accent}</span>
+              {DISPLAY_BRAND.leading}
+              <span className="text-brand">{DISPLAY_BRAND.accent}</span>
             </Link>
             <p className="mt-3 max-w-sm text-sm leading-relaxed">
-              Najam građevinske opreme na jednom mjestu. Pronađi stroj u blizini,
-              rezerviraj termin online i preuzmi opremu kod provjerenog najmodavca.
+              {messages.footer.description}
             </p>
           </div>
 
-          <nav aria-label="Katalog">
+          <nav aria-label={messages.footer.catalog}>
             <h2 className="text-xs font-bold tracking-[0.16em] text-white uppercase">
-              Katalog
+              {messages.footer.catalog}
             </h2>
             <ul className="mt-4 space-y-3">
               {catalogLinks.map((link) => (
@@ -50,9 +51,9 @@ export default function Footer() {
             </ul>
           </nav>
 
-          <nav aria-label="Pravni dokumenti">
+          <nav aria-label={messages.footer.legal}>
             <h2 className="text-xs font-bold tracking-[0.16em] text-white uppercase">
-              Pravno
+              {messages.footer.legal}
             </h2>
             <ul className="mt-4 space-y-3">
               {legalLinks.map((link) => (
@@ -63,15 +64,23 @@ export default function Footer() {
                 </li>
               ))}
               <li>
-                <CookieSettingsLink className={linkClass} />
+                <CookieSettingsLink
+                  className={linkClass}
+                  label={messages.footer.settings}
+                />
               </li>
             </ul>
           </nav>
         </div>
 
         <p className="mt-12 border-t border-white/10 pt-6 text-xs text-neutral-500">
-          © 2026 {DISPLAY_BRAND.name}. Demo okruženje, nije stvarna usluga.
+          © 2026 {DISPLAY_BRAND.name}. {messages.footer.demo}
         </p>
+        {locale === "en" ? (
+          <p className="mt-2 text-[11px] text-neutral-600">
+            Legal and account workflows are currently provided in Croatian.
+          </p>
+        ) : null}
       </div>
     </footer>
   );

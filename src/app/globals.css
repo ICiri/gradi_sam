@@ -131,3 +131,21 @@ body {
 :root[data-theme="dark"] .brand-logo-dark {
   display: block;
 }
+
+.hero-machine-image {
+  transform: translate(3.5rem, 0.75rem) scale(1.65);
+  transform-origin: right bottom;
+}
+
+@media (min-width: 640px) {
+  .hero-machine-image {
+    transform: translateY(1rem) scale(1.2);
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-machine-image {
+    transform: translateY(2rem) scale(1.25);
+    transform-origin: center bottom;
+  }
+}

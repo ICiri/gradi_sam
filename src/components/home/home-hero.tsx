@@ -12,7 +12,7 @@ export default async function HomeHero({ featured }: { featured: FeaturedItem[] 
   const isCroatian = locale === "hr";
 
   return (
-    <section className="relative isolate overflow-hidden bg-navy-900 text-white lg:min-h-[40rem]">
+    <section className="relative isolate overflow-hidden bg-navy-900 text-white lg:min-h-[32rem]">
       <Image
         src="/images/home/construction-site.png"
         alt=""
@@ -30,22 +30,23 @@ export default async function HomeHero({ featured }: { featured: FeaturedItem[] 
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_84%_38%,rgba(244,180,0,0.18),transparent_29%)]"
       />
 
-      <div className="mx-auto w-full max-w-7xl px-4 pt-5 pb-5 sm:pt-8 sm:pb-7 lg:py-9">
+      <div className="mx-auto w-full max-w-7xl px-4 pt-5 pb-5 sm:pt-8 sm:pb-7 lg:py-6">
         <div className="grid grid-cols-[minmax(0,0.9fr)_minmax(9.5rem,1.1fr)] items-end gap-0 sm:grid-cols-[minmax(0,0.82fr)_minmax(15rem,1.18fr)] lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-center lg:gap-6">
           <div className="relative z-20 min-w-0 self-center pb-4 sm:max-w-xl sm:pb-7 lg:pb-2">
             <p className="text-[8px] font-black tracking-[0.13em] text-brand uppercase sm:text-xs">
               {messages.home.eyebrow}
             </p>
 
-            <h1 className="mt-2 text-[1.82rem] leading-[0.97] font-black tracking-[-0.05em] text-balance sm:mt-4 sm:text-5xl lg:text-[4.75rem]">
+            <h1 className="mt-2 text-[1.82rem] leading-[0.97] font-black tracking-[-0.05em] text-balance sm:mt-4 sm:text-5xl lg:text-[3.2rem] lg:leading-[1.02]">
               {isCroatian ? (
                 <>
                   <span className="block">
                     Unajmi <span className="text-brand">moćnu</span>
                   </span>
                   <span className="block">opremu,</span>
-                  <span className="block">bilo kada,</span>
-                  <span className="block">bilo gdje.</span>
+                  <span className="block lg:hidden">bilo kada,</span>
+                  <span className="block lg:hidden">bilo gdje.</span>
+                  <span className="hidden lg:block">bilo kada, bilo gdje.</span>
                 </>
               ) : (
                 <>
@@ -53,8 +54,9 @@ export default async function HomeHero({ featured }: { featured: FeaturedItem[] 
                     Rent <span className="text-brand">powerful</span>
                   </span>
                   <span className="block">equipment,</span>
-                  <span className="block">anytime,</span>
-                  <span className="block">anywhere.</span>
+                  <span className="block lg:hidden">anytime,</span>
+                  <span className="block lg:hidden">anywhere.</span>
+                  <span className="hidden lg:block">anytime, anywhere.</span>
                 </>
               )}
             </h1>
@@ -80,12 +82,12 @@ export default async function HomeHero({ featured }: { featured: FeaturedItem[] 
           {featured.length > 0 ? (
             <div className="relative z-10 min-w-0 self-end lg:-mb-8">
               <FeaturedEquipment items={featured} labels={messages.carousel} />
-              <AvailabilityTape />
+              <AvailabilityTape label={messages.carousel.available} />
             </div>
           ) : null}
         </div>
 
-        <div className="relative z-30 -mt-1 min-w-0 sm:-mt-2 lg:-mt-7">
+        <div className="relative z-30 -mt-1 min-w-0 sm:-mt-2 lg:-mt-14">
           <HeroSearch />
         </div>
       </div>

@@ -30,3 +30,10 @@ export function localeFromAcceptLanguage(value: string | null | undefined): Publ
   const preferred = candidates[0]?.language;
   return preferred && CROATIAN_FAMILY.has(preferred) ? "hr" : "en";
 }
+
+export function resolvePublicLocale(
+  stored: string | null | undefined,
+  acceptLanguage: string | null | undefined,
+): PublicLocale {
+  return isPublicLocale(stored) ? stored : localeFromAcceptLanguage(acceptLanguage);
+}

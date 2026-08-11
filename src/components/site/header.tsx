@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Search, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
 import ThemeToggle from "@/components/theme/theme-toggle";
 import { getPublicI18n } from "@/lib/i18n/server";
 import { getCurrentUser } from "@/lib/session";
@@ -31,11 +31,11 @@ export default async function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-panel/96 text-foreground shadow-sm backdrop-blur-xl">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 lg:h-[5.15rem]">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 lg:h-[5.15rem] lg:gap-4">
         <Link
           href="/"
-          aria-label={locale === "hr" ? "RentEquip — početna" : "RentEquip — home"}
-          className="relative block h-8 w-[8.6rem] shrink-0 rounded-md focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none lg:h-11 lg:w-[11.7rem]"
+          aria-label={locale === "hr" ? "RentEquip - početna" : "RentEquip - home"}
+          className="relative block h-8 w-[7.2rem] shrink-0 rounded-md focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:w-[8.6rem] lg:h-11 lg:w-[11.7rem]"
         >
           <Image
             src="/images/brand/rentequip-logo-light.png"
@@ -74,10 +74,10 @@ export default async function Header() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <div className="hidden items-center gap-2 lg:flex">
+        <div className="flex items-center gap-1.5 lg:gap-2">
+          <div className="flex items-center gap-1.5 lg:gap-2">
             <LocaleToggle locale={locale} />
-            <ThemeToggle />
+            <ThemeToggle locale={locale} />
           </div>
 
           {providerLinks.map((link) => (
@@ -96,14 +96,6 @@ export default async function Header() {
           >
             <UserRound className="size-4" aria-hidden />
             {account.label}
-          </Link>
-
-          <Link
-            href="/#hero-q"
-            aria-label={locale === "hr" ? "Pretraži opremu" : "Search equipment"}
-            className="inline-flex size-10 items-center justify-center rounded-xl border border-border bg-panel-soft text-foreground transition hover:border-brand/60 hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none lg:hidden"
-          >
-            <Search className="size-5" aria-hidden />
           </Link>
 
           <MobileNav

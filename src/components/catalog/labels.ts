@@ -1,19 +1,21 @@
-// Croatian label helpers for the catalog UI.
+// Public label helpers for the catalog UI.
 
+import type { PublicLocale } from "@/lib/i18n/public-messages";
 import type { PricingUnit } from "./queries";
 
-/** "Po satu" / "Po danu" badge text. */
-export function pricingUnitLabel(unit: PricingUnit): string {
+export function pricingUnitLabel(unit: PricingUnit, locale: PublicLocale = "hr"): string {
+  if (locale === "en") return unit === "hour" ? "Per hour" : "Per day";
   return unit === "hour" ? "Po satu" : "Po danu";
 }
 
-/** "po satu" / "po danu" in running text. */
-export function pricingUnitPhrase(unit: PricingUnit): string {
+export function pricingUnitPhrase(unit: PricingUnit, locale: PublicLocale = "hr"): string {
+  if (locale === "en") return unit === "hour" ? "by the hour" : "by the day";
   return unit === "hour" ? "po satu" : "po danu";
 }
 
-/** Croatian plural for machines: 1 stroj, 2 stroja, 5 strojeva. */
-export function machineCountLabel(count: number): string {
+export function machineCountLabel(count: number, locale: PublicLocale = "hr"): string {
+  if (locale === "en") return `${count} ${count === 1 ? "machine" : "machines"}`;
+
   const last = count % 10;
   const lastTwo = count % 100;
 

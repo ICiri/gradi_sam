@@ -1,7 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, ImageOff, MapPin } from "lucide-react";
+import { ImageOff, MapPin } from "lucide-react";
 import { formatPrice } from "@/lib/format";
+import {
+  publicCategoryLabel,
+  type PublicLocale,
+  type PublicMessages,
+} from "@/lib/i18n/public-messages";
 import { isRemoteImageUrl } from "./image-src";
 import { pricingUnitLabel } from "./labels";
 import type { EquipmentListItem } from "./queries";
@@ -10,10 +15,16 @@ export default function EquipmentCard({
   item,
   priority = false,
   variant = "default",
+  locale,
+  labels,
+  featuredLabel,
 }: {
   item: EquipmentListItem;
   priority?: boolean;
   variant?: "default" | "home";
+  locale: PublicLocale;
+  labels: PublicMessages["catalog"];
+  featuredLabel?: string;
 }) {
   const detailHref = `/oprema/${item.slug}`;
 
@@ -39,13 +50,11 @@ export default function EquipmentCard({
               <ImageOff className="size-7" aria-hidden />
             </span>
           )}
-          <span className="absolute top-2 left-2 rounded-full bg-brand px-2 py-1 text-[8px] font-black text-navy-900">
-            Istaknuto
-          </span>
-          <Heart
-            className="absolute top-2 right-2 size-4 rounded-full bg-navy-900/70 p-0.5 text-white"
-            aria-hidden
-          />
+          {featuredLabel ? (
+            <span className="absolute top-2 left-2 rounded-full bg-brand px-2 py-1 text-[8px] font-black text-navy-900">
+              {featuredLabel}
+            </span>
+          ) : null}
         </Link>
 
         <div className="flex flex-1 flex-col gap-1.5 p-2.5">
@@ -59,7 +68,7 @@ export default function EquipmentCard({
           </h3>
 
           <p className="text-[8px] font-semibold text-muted sm:text-xs">
-            {item.categoryName}
+            {publicCategoryLabel(locale, item.categorySlug, item.categoryName)}
           </p>
 
           <div className="mt-auto flex items-center justify-between gap-2 pt-1">
@@ -72,13 +81,13 @@ export default function EquipmentCard({
               <span />
             )}
             <p className="shrink-0 text-[9px] font-extrabold text-brand sm:text-sm">
-              {formatPrice(item.priceCents, item.pricingUnit)}
+              {formatPrice(item.priceCents, item.pricingUnit, locale)}
             </p>
           </div>
 
           <p className="flex items-center gap-1 text-[8px] font-semibold text-emerald-400 sm:text-xs">
             <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden />
-            Dostupno
+            {labels.available}
           </p>
         </div>
       </article>
@@ -109,7 +118,7 @@ export default function EquipmentCard({
           </span>
         )}
         <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-navy-800 ring-1 ring-black/5">
-          {item.categoryName}
+          {publicCategoryLabel(locale, item.categorySlug, item.categoryName)}
         </span>
       </Link>
 
@@ -132,10 +141,10 @@ export default function EquipmentCard({
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
           <p className="text-xl font-extrabold text-foreground">
-            {formatPrice(item.priceCents, item.pricingUnit)}
+            {formatPrice(item.priceCents, item.pricingUnit, locale)}
           </p>
           <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-muted">
-            {pricingUnitLabel(item.pricingUnit)}
+            {pricingUnitLabel(item.pricingUnit, locale)}
           </span>
         </div>
 
@@ -144,13 +153,13 @@ export default function EquipmentCard({
             href={detailHref}
             className="inline-flex items-center justify-center rounded-xl border border-border px-3 py-2.5 text-sm font-semibold text-foreground transition hover:border-brand/50 hover:bg-panel-soft focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
           >
-            Detalji
+            {labels.details}
           </Link>
           <Link
             href={`${detailHref}#rezervacija`}
             className="inline-flex items-center justify-center rounded-xl bg-brand px-3 py-2.5 text-sm font-bold text-navy-900 transition hover:bg-brand-bright focus-visible:ring-2 focus-visible:ring-navy-900 focus-visible:outline-none"
           >
-            Rezerviraj
+            {labels.reserve}
           </Link>
         </div>
       </div>

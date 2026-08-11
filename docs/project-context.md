@@ -1,6 +1,6 @@
 # Gradi Sam — project context
 
-Last consolidated: 2026-07-30
+Last consolidated: 2026-08-10
 
 ## Sources of truth
 
@@ -117,9 +117,11 @@ show the equipment name, location, price, availability badge, and a link to its
 detail/reservation flow.
 
 Use one strong, slightly angled yellow/black construction-tape accent on both
-desktop and mobile. Its exact copy is `DOSTUPNO ODMAH`; the older
-`PREUZMI ODMAH` concept is superseded. Keep it legible and outside the changing
-machine layers so it does not jump with the carousel.
+desktop and mobile. Its exact Croatian copy is `DOSTUPNO ODMAH`, and its
+English copy is `AVAILABLE NOW`; the older `PREUZMI ODMAH` concept is
+superseded. Render localized text rather than baking copy into an image. Keep it
+legible and outside the changing machine layers so it does not jump with the
+carousel.
 
 The first/right-side machine should resemble the reference composition:
 
@@ -162,8 +164,16 @@ The repository currently also has category images under
   where appropriate.
 - Do not let the equipment overlap critical copy or controls.
 
-## Theme and date search decisions
+## Language, theme and date search decisions
 
+- The public marketplace and shared shell support Croatian and English.
+- A persisted HR/EN switch overrides browser language. Croatian, Bosnian,
+  Serbian, Slovenian, and Macedonian browser languages initially resolve to
+  Croatian; other browser languages resolve to English.
+- Croatian route paths and query parameter names remain stable in both display
+  languages. Internal identifiers are not renamed as part of display localization.
+- Account, legal, consent, and najmodavac workflows remain Croatian until their
+  translations receive a complete product and legal review.
 - Mobile first visit defaults to dark.
 - Desktop first visit follows `prefers-color-scheme`.
 - A manual light/dark choice persists and overrides automatic behavior on every

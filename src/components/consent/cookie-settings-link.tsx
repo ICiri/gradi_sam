@@ -12,9 +12,11 @@ import { openCookieSettings } from "@/lib/cookie-consent";
 export default function CookieSettingsLink({
   className = "",
   withIcon = false,
+  label = "Postavke kolačića",
 }: {
   className?: string;
   withIcon?: boolean;
+  label?: string;
 }) {
   return (
     <button
@@ -26,7 +28,7 @@ export default function CookieSettingsLink({
       }
     >
       {withIcon ? <Settings className="size-4" aria-hidden /> : null}
-      Postavke kolačića
+      {label}
     </button>
   );
 }

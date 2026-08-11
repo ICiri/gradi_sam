@@ -15,6 +15,8 @@ import { formatEur, formatPrice } from "@/lib/format";
 import { pricingUnitLabel, pricingUnitPhrase } from "@/components/catalog/labels";
 import { getEquipmentBySlug } from "@/components/catalog/queries";
 import { DISPLAY_BRAND } from "@/lib/display-brand";
+import { publicCategoryLabel } from "@/lib/i18n/public-messages";
+import { getPublicI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -27,17 +29,71 @@ type DetailPageProps = {
   params: Promise<{ slug: string }>;
 };
 
+const DETAIL_COPY = {
+  hr: {
+    notFound: "Oprema nije pronađena",
+    equipment: "Oprema",
+    breadcrumb: "Navigacija po stranicama",
+    category: "Kategorija",
+    billingUnit: "Jedinica naplate",
+    deposit: "Polog",
+    location: "Lokacija",
+    byArrangement: "Po dogovoru s najmodavcem",
+    availableNow: "Dostupno odmah",
+    gallery: "Fotografije opreme",
+    description: "Opis",
+    specifications: "Specifikacije",
+    provider: "Najmodavac",
+    pickupLocation: "Lokacija preuzimanja",
+    addressByArrangement: "Adresa se dogovara s najmodavcem.",
+    openMaps: "Otvori u Google kartama",
+    rentalPrice: "Cijena najma",
+    billing: "Naplata",
+    noDeposit: "bez pologa",
+  },
+  en: {
+    notFound: "Equipment not found",
+    equipment: "Equipment",
+    breadcrumb: "Breadcrumb navigation",
+    category: "Category",
+    billingUnit: "Billing unit",
+    deposit: "Deposit",
+    location: "Location",
+    byArrangement: "Arrange with the equipment owner",
+    availableNow: "Available now",
+    gallery: "Equipment photos",
+    description: "Description",
+    specifications: "Specifications",
+    provider: "Equipment owner",
+    pickupLocation: "Pick-up location",
+    addressByArrangement: "Arrange the pick-up address with the equipment owner.",
+    openMaps: "Open in Google Maps",
+    rentalPrice: "Rental price",
+    billing: "Billed",
+    noDeposit: "no deposit",
+  },
+} as const;
+
 export async function generateMetadata({ params }: DetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const item = await getEquipmentBySlug(slug);
+  const [item, { locale }] = await Promise.all([
+    getEquipmentBySlug(slug),
+    getPublicI18n(),
+  ]);
+  const copy = DETAIL_COPY[locale];
 
   if (!item) {
-    return { title: `Oprema nije pronađena - ${DISPLAY_BRAND.name}` };
+    return { title: `${copy.notFound} - ${DISPLAY_BRAND.name}` };
   }
 
-  const fallback = `${item.name} u najmu za ${formatPrice(item.priceCents, item.pricingUnit)}${
-    item.locationName ? `, preuzimanje u ${item.locationName}` : ""
-  }.`;
+  const fallback =
+    locale === "hr"
+      ? `${item.name} u najmu za ${formatPrice(item.priceCents, item.pricingUnit, locale)}${
+          item.locationName ? `, preuzimanje u ${item.locationName}` : ""
+        }.`
+      : `${item.name} for rent at ${formatPrice(item.priceCents, item.pricingUnit, locale)}${
+          item.locationName ? `, pick-up in ${item.locationName}` : ""
+        }.`;
 
   return {
     title: `${item.name} - ${DISPLAY_BRAND.name}`,
@@ -47,10 +103,15 @@ export async function generateMetadata({ params }: DetailPageProps): Promise<Met
 
 export default async function EquipmentDetailPage({ params }: DetailPageProps) {
   const { slug } = await params;
-  const item = await getEquipmentBySlug(slug);
+  const [item, { locale }] = await Promise.all([
+    getEquipmentBySlug(slug),
+    getPublicI18n(),
+  ]);
 
   if (!item) notFound();
 
+  const copy = DETAIL_COPY[locale];
+  const categoryName = publicCategoryLabel(locale, item.categorySlug, item.categoryName);
   const mainImage = item.images[0] ?? null;
   const mapsQuery =
     item.latitude !== null && item.longitude !== null
@@ -60,36 +121,36 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
 
   const specs: { label: string; value: React.ReactNode }[] = [
     {
-      label: "Kategorija",
+      label: copy.category,
       value: (
         <Link
           href={`/oprema?kategorija=${encodeURIComponent(item.categorySlug)}`}
           className="rounded-sm font-semibold text-foreground underline decoration-brand decoration-2 underline-offset-2 hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
         >
-          {item.categoryName}
+          {categoryName}
         </Link>
       ),
     },
-    { label: "Jedinica naplate", value: pricingUnitLabel(item.pricingUnit) },
+    { label: copy.billingUnit, value: pricingUnitLabel(item.pricingUnit, locale) },
     ...(item.depositCents > 0
-      ? [{ label: "Polog", value: formatEur(item.depositCents) }]
+      ? [{ label: copy.deposit, value: formatEur(item.depositCents, locale) }]
       : []),
     {
-      label: "Lokacija",
-      value: item.locationName ?? pickupAddress ?? "Po dogovoru s najmodavcem",
+      label: copy.location,
+      value: item.locationName ?? pickupAddress ?? copy.byArrangement,
     },
   ];
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8 lg:py-12">
-      <nav aria-label="Navigacija po stranicama" className="text-sm text-muted">
+      <nav aria-label={copy.breadcrumb} className="text-sm text-muted">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li>
             <Link
               href="/oprema"
               className="rounded-sm font-semibold transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
             >
-              Oprema
+              {copy.equipment}
             </Link>
           </li>
           <li aria-hidden className="flex items-center">
@@ -100,7 +161,7 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
               href={`/oprema?kategorija=${encodeURIComponent(item.categorySlug)}`}
               className="rounded-sm font-semibold transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
             >
-              {item.categoryName}
+              {categoryName}
             </Link>
           </li>
           <li aria-hidden className="flex items-center">
@@ -121,7 +182,7 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
             </h1>
             <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
               <span className="rounded-full bg-panel px-3 py-1 font-semibold text-navy-800 border border-border">
-                {item.categoryName}
+                {categoryName}
               </span>
               {item.locationName ? (
                 <span className="flex items-center gap-1.5">
@@ -131,14 +192,14 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
               ) : null}
               <span className="flex items-center gap-1.5">
                 <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
-                Dostupno odmah
+                {copy.availableNow}
               </span>
             </div>
           </header>
 
           {/* GALERIJA */}
           <section
-            aria-label="Fotografije opreme"
+            aria-label={copy.gallery}
             className="rounded-3xl bg-panel p-4 shadow-sm border border-border"
           >
             <div className="relative aspect-4/3 w-full overflow-hidden rounded-2xl bg-panel-soft">
@@ -182,14 +243,16 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
 
           {/* OPIS */}
           <section className="rounded-3xl bg-panel p-6 shadow-sm border border-border sm:p-8">
-            <h2 className="text-lg font-bold text-foreground">Opis</h2>
+            <h2 className="text-lg font-bold text-foreground">{copy.description}</h2>
             <p className="mt-3 text-sm leading-relaxed text-muted">
               {item.description ??
-                `${item.name} dostupan je za najam ${pricingUnitPhrase(item.pricingUnit)}. Detalje zatraži od najmodavca prije preuzimanja.`}
+                (locale === "hr"
+                  ? `${item.name} dostupan je za najam ${pricingUnitPhrase(item.pricingUnit, locale)}. Detalje zatraži od najmodavca prije preuzimanja.`
+                  : `${item.name} is available to rent ${pricingUnitPhrase(item.pricingUnit, locale)}. Ask the equipment owner for details before pick-up.`)}
             </p>
 
             <h3 className="mt-8 text-sm font-bold tracking-[0.14em] text-muted uppercase">
-              Specifikacije
+              {copy.specifications}
             </h3>
             <dl className="mt-4 grid gap-4 sm:grid-cols-2">
               {specs.map((spec) => (
@@ -205,7 +268,7 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
 
           {/* NAJMODAVAC */}
           <section className="rounded-3xl bg-panel p-6 shadow-sm border border-border sm:p-8">
-            <h2 className="text-lg font-bold text-foreground">Najmodavac</h2>
+            <h2 className="text-lg font-bold text-foreground">{copy.provider}</h2>
             <div className="mt-4 flex items-start gap-4">
               <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-surface text-foreground">
                 <Building2 className="size-6" aria-hidden />
@@ -229,11 +292,11 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
 
           {/* LOKACIJA */}
           <section className="rounded-3xl bg-panel p-6 shadow-sm border border-border sm:p-8">
-            <h2 className="text-lg font-bold text-foreground">Lokacija preuzimanja</h2>
+            <h2 className="text-lg font-bold text-foreground">{copy.pickupLocation}</h2>
             <p className="mt-3 flex items-start gap-2 text-sm text-muted">
               <MapPin className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
               <span>
-                {pickupAddress ?? item.locationName ?? "Adresa se dogovara s najmodavcem."}
+                {pickupAddress ?? item.locationName ?? copy.addressByArrangement}
                 {item.locationName && pickupAddress ? (
                   <span className="block text-muted">{item.locationName}</span>
                 ) : null}
@@ -248,7 +311,7 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
                 className="mt-4 inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-surface focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
               >
                 <MapPin className="size-4" aria-hidden />
-                Otvori u Google kartama
+                {copy.openMaps}
                 <ExternalLink className="size-3.5 text-muted" aria-hidden />
               </a>
             ) : null}
@@ -260,16 +323,16 @@ export default async function EquipmentDetailPage({ params }: DetailPageProps) {
           <div className="space-y-4 lg:sticky lg:top-24">
             <div className="rounded-3xl bg-navy-900 p-6 text-white shadow-lg">
               <p className="text-[11px] font-bold tracking-[0.16em] text-neutral-400 uppercase">
-                Cijena najma
+                {copy.rentalPrice}
               </p>
               <p className="mt-2 text-3xl font-extrabold">
-                {formatPrice(item.priceCents, item.pricingUnit)}
+                {formatPrice(item.priceCents, item.pricingUnit, locale)}
               </p>
               <p className="mt-2 text-sm text-neutral-300">
-                Naplata {pricingUnitPhrase(item.pricingUnit)}
+                {copy.billing} {pricingUnitPhrase(item.pricingUnit, locale)}
                 {item.depositCents > 0
-                  ? `, polog ${formatEur(item.depositCents)}`
-                  : ", bez pologa"}
+                  ? `, ${copy.deposit.toLowerCase()} ${formatEur(item.depositCents, locale)}`
+                  : `, ${copy.noDeposit}`}
               </p>
             </div>
 
